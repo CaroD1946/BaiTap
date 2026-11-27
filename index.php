@@ -805,17 +805,17 @@ if (!empty($search)) {
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <h6 class="fw-bold text-dark">Sau khi bạn bấm tải file <code>BaiXX.zip</code> về máy:</h6>
+                    <div class="alert alert-success py-2 small mb-3">
+                        <i class="bi bi-lightning-charge-fill me-1"></i> <strong>Cách nhanh nhất (Windows):</strong> Giải nén xong, bật MySQL trong XAMPP rồi <strong>click đúp vào file <code>setup_and_run.bat</code></strong> có sẵn trong thư mục để tự động cài <code>vendor</code>, tạo <code>.env</code>, chạy <code>migrate --seed</code> và mở web luôn!
+                    </div>
+                    <h6 class="fw-bold text-dark">Hoặc tự chạy bằng tay theo đúng thứ tự:</h6>
                     <ol class="ps-3 mb-3">
                         <li class="mb-2">
-                            <strong>Giải nén file zip:</strong> Bạn sẽ nhận được thư mục chuẩn của dự án Laravel 11 (gồm <code>app/</code>, <code>database/</code>, <code>routes/</code>, <code>resources/</code>, <code>composer.json</code>, <code>artisan</code>...).
+                            <strong>Giải nén file zip</strong> và <strong>Bật MySQL trong XAMPP</strong>.
                         </li>
                         <li class="mb-2">
-                            <strong>Bật XAMPP:</strong> Bật Apache và MySQL trong XAMPP Control Panel.
-                        </li>
-                        <li class="mb-2">
-                            <strong>Mở Terminal / PowerShell</strong> tại thư mục vừa giải nén và gõ 5 lệnh:
-                            <pre class="bg-dark text-light p-3 rounded-3 mt-2 fs-6"><code># 1. Cài đặt các gói thư viện
+                            <strong>Mở Terminal / PowerShell</strong> tại thư mục vừa giải nén và gõ 5 lệnh (<strong>bắt buộc chạy <code>composer install</code> đầu tiên</strong> để có thư mục <code>vendor/</code>):
+                            <pre class="bg-dark text-light p-3 rounded-3 mt-2 fs-6"><code># 1. Cài đặt thư viện (BẮT BUỘC chạy trước tiên!)
 composer install
 
 # 2. Tạo file cấu hình môi trường .env
