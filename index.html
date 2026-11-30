@@ -3091,11 +3091,11 @@ php artisan key:generate
 # 4. Tự động tạo Database, Migration & chèn dữ liệu mẫu Seeder
 php artisan migrate --seed
 
-# 5. Khởi động Web Server Laravel
+# 5. Khởi động Web Server Laravel (hoặc bỏ qua bước 5 nếu đặt vào C:\xampp\htdocs\)
 php artisan serve</code></pre>
                         </li>
                         <li class="mb-2">
-                            Mở trình duyệt truy cập: <a href="http://localhost:8000" target="_blank" class="fw-bold text-primary">http://localhost:8000</a> để xem và nộp bài!
+                            Mở trình duyệt truy cập: <a href="http://127.0.0.1:8000" target="_blank" class="fw-bold text-primary">http://127.0.0.1:8000</a> (nếu dùng <code>php artisan serve</code>) hoặc <code>http://localhost:8080/BaiXX/public</code> (nếu chạy trực tiếp qua XAMPP 8080). Mở phpMyAdmin tại <code>http://localhost:8080/phpmyadmin</code>.
                         </li>
                     </ol>
                     <div class="alert alert-info py-2 small mb-0">

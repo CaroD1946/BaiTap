@@ -134,7 +134,7 @@
                 </form>
 
                 <!-- Link phpMyAdmin -->
-                <a href="http://localhost/phpmyadmin/index.php?route=/database/structure&db=db_bai09" target="_blank" class="btn btn-sm btn-outline-light nav-btn" title="Xem CSDL db_bai09 trong phpMyAdmin">
+                <a href="http://localhost:8080/phpmyadmin/index.php?route=/database/structure&db=db_bai09" target="_blank" class="btn btn-sm btn-outline-light nav-btn" title="Xem CSDL db_bai09 trong phpMyAdmin">
                     <i class="bi bi-database me-1"></i> phpMyAdmin
                 </a>
             </div>
