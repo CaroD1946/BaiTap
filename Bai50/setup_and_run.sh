@@ -1,6 +1,6 @@
 #!/bin/bash
 echo "==================================================="
-echo "  KHOI DONG DU AN LARAVEL 11 - TU DONG CAI DAT"
+echo "  KHOI DONG DU AN LARAVEL 10 - TU DONG CAI DAT"
 echo "==================================================="
 
 if [ ! -f "vendor/autoload.php" ]; then

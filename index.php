@@ -466,13 +466,16 @@ if (!empty($search)) {
                str_contains(mb_strtolower($ex['table']), mb_strtolower($search));
     });
 }
+
+$qaDataFile = __DIR__ . '/qa_data.json';
+$qaData = file_exists($qaDataFile) ? json_decode(file_get_contents($qaDataFile), true) : [];
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kho 50 Bài Tập Thực Hành Laravel 11 - Tải File Zip Trực Tiếp</title>
+    <title>Kho 50 Bài Tập Thực Hành Laravel 10 - Tải File Zip Trực Tiếp</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -590,15 +593,15 @@ if (!empty($search)) {
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                        <span class="badge-l11"><i class="bi bi-fire me-1"></i> LARAVEL 11</span>
+                        <span class="badge-l11"><i class="bi bi-fire me-1"></i> LARAVEL 10</span>
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill fw-semibold">
                             <i class="bi bi-unlock-fill me-1"></i> Không Cần Đăng Nhập / Đăng Ký
                         </span>
                         <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-semibold">
-                            <i class="bi bi-file-earmark-zip-fill me-1"></i> 50 File Zip Sẵn Sàng Tải
+                            <i class="bi bi-file-earmark-zip-fill me-1"></i> Kèm Đề PDF + 10 Câu Vấn Đáp
                         </span>
                     </div>
-                    <h1 class="fw-bold mb-1 fs-3 fs-md-2">Kho Tải 50 Bài Tập Thực Hành Laravel 11</h1>
+                    <h1 class="fw-bold mb-1 fs-3 fs-md-2">Kho Tải 50 Bài Tập Thực Hành Laravel 10</h1>
                     <p class="text-white-50 mb-0 fs-6">
                         Mỗi bài là <strong>1 dự án độc lập</strong> (Model, Controller, Migration, Seeder, Blade). Bấm nút tải về file .zip để nộp bài hoặc chạy thử ngay!
                     </p>
@@ -692,7 +695,7 @@ if (!empty($search)) {
                             <span class="tag-pill tag-model"><i class="bi bi-cpu"></i> <?= $model ?></span>
                             <span class="tag-pill tag-model"><i class="bi bi-table"></i> <?= $table ?></span>
                             <span class="badge bg-secondary-subtle text-secondary small py-1 px-2 rounded-pill">
-                                Laravel 11.x
+                                Laravel 10.x
                             </span>
                         </div>
 
@@ -734,7 +737,7 @@ if (!empty($search)) {
                 <div class="modal-header bg-primary text-white py-3">
                     <div>
                         <span class="badge bg-white text-primary fw-bold me-2" id="modalExamBadge">ĐỀ SỐ XX</span>
-                        <span class="badge bg-danger fw-bold">Laravel 11</span>
+                        <span class="badge bg-danger fw-bold">Laravel 10</span>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
@@ -749,6 +752,15 @@ if (!empty($search)) {
                             <div class="col-sm-4"><strong>Tên CSDL:</strong> <span class="text-success fw-bold font-monospace" id="modalExamDb">db_baiXX</span></div>
                         </div>
                     </div>
+
+                    <div class="mb-4">
+                        <a href="#" id="modalExamPdfBtn" target="_blank" class="btn btn-outline-danger btn-sm fw-bold">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Mở / Tải Đề Bài Gốc (PDF)
+                        </a>
+                    </div>
+
+                    <h6 class="fw-bold text-danger mb-3"><i class="bi bi-patch-question-fill me-2"></i> 10 Câu Hỏi Vấn Đáp Giảng Viên Hay Hỏi Khi Chấm Bài:</h6>
+                    <div class="accordion mb-4" id="modalQaAccordion"></div>
 
                     <h6 class="fw-bold text-primary mb-3"><i class="bi bi-list-check me-2"></i> 8 Câu Hỏi Yêu Cầu Của Đề Bài Đã Giải Quyết:</h6>
                     <div class="list-group list-group-flush border rounded-3 mb-3 small">
@@ -848,7 +860,7 @@ php artisan serve</code></pre>
     <!-- Footer -->
     <footer class="bg-white border-top py-3 mt-auto">
         <div class="container-xl d-flex flex-wrap justify-content-between align-items-center small text-muted">
-            <span><strong>Kho Bài Tập Thực Hành Laravel 11</strong> &copy; 2026. Chuẩn 50 đề ôn tập.</span>
+            <span><strong>Kho Bài Tập Thực Hành Laravel 10</strong> &copy; 2026. Chuẩn 50 đề ôn tập.</span>
             <span>Tách biệt 50 dự án độc lập <code>Bai01.zip</code> &rarr; <code>Bai50.zip</code></span>
         </div>
     </footer>
@@ -857,6 +869,7 @@ php artisan serve</code></pre>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // Modal instance
+        const allQaData = <?= json_encode($qaData, JSON_UNESCAPED_UNICODE) ?>;
         const examModal = new bootstrap.Modal(document.getElementById('examDetailModal'));
 
         function openExamModal(btn) {
@@ -879,7 +892,32 @@ php artisan serve</code></pre>
             const dlBtn = document.getElementById('modalExamDownloadBtn');
             dlBtn.href = zip;
             dlBtn.setAttribute('download', 'Bai' + numStr + '.zip');
-            dlBtn.innerHTML = '<i class="bi bi-cloud-arrow-down-fill me-1"></i> Tải File Bai' + numStr + '.zip (Laravel 11)';
+            dlBtn.innerHTML = '<i class="bi bi-cloud-arrow-down-fill me-1"></i> Tải File Bai' + numStr + '.zip (Laravel 10)';
+
+            const pdfBtn = document.getElementById('modalExamPdfBtn');
+            pdfBtn.href = 'Bai' + numStr + '/De_Bai_' + numStr + '.pdf';
+
+            const qaAcc = document.getElementById('modalQaAccordion');
+            qaAcc.innerHTML = '';
+            const qaList = allQaData[numStr] || [];
+            qaList.forEach((qa, idx) => {
+                const itemId = 'qaItem_' + idx;
+                const div = document.createElement('div');
+                div.className = 'accordion-item';
+                div.innerHTML = `
+                    <h2 class="accordion-header">
+                        <button class="accordion-button ${idx > 0 ? 'collapsed' : ''} fw-semibold small py-2" type="button" data-bs-toggle="collapse" data-bs-target="#${itemId}">
+                            ${qa.q}
+                        </button>
+                    </h2>
+                    <div id="${itemId}" class="accordion-collapse collapse ${idx === 0 ? 'show' : ''}" data-bs-parent="#modalQaAccordion">
+                        <div class="accordion-body small text-secondary bg-light">
+                            <strong class="text-success">Gợi ý trả lời:</strong> ${qa.a}
+                        </div>
+                    </div>
+                `;
+                qaAcc.appendChild(div);
+            });
 
             examModal.show();
         }

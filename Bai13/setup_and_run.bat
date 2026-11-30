@@ -1,14 +1,14 @@
 @echo off
 chcp 65001 >nul
 echo ===================================================
-echo   KHOI DONG DU AN LARAVEL 11 - TU DONG CAI DAT
+echo   KHOI DONG DU AN LARAVEL 10 - TU DONG CAI DAT
 echo ===================================================
 
 if not exist "vendor\autoload.php" (
     echo [1/4] Dang cai dat thu vien Composer ^(composer install^)...
     call composer install
     if errorlevel 1 (
-        echo [LOI] Khong the chay composer install. Hay kiem tra Composer va PHP >= 8.2!
+        echo [LOI] Khong the chay composer install. Hay kiem tra Composer va PHP >= 8.1!
         pause
         exit /b 1
     )
