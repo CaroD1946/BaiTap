@@ -707,14 +707,19 @@ $qaData = file_exists($qaDataFile) ? json_decode(file_get_contents($qaDataFile),
                         </a>
 
                         <!-- Actions row -->
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light-subtle">
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-light-subtle flex-wrap gap-1">
                             <button type="button" class="btn btn-sm btn-outline-secondary btn-view-exam py-1 px-2 border-0 fw-semibold text-primary"
                                     onclick="openExamModal(this)">
-                                <i class="bi bi-eye-fill me-1"></i> Xem đề bài
+                                <i class="bi bi-eye-fill me-1"></i> Xem đề &amp; Vấn đáp
                             </button>
-                            <a href="<?= $folderName ?>/public" target="_blank" class="btn btn-sm btn-link text-decoration-none text-muted py-1 px-1 small" title="Chạy thử trên localhost (XAMPP)">
-                                <i class="bi bi-play-circle me-1"></i> Chạy localhost
-                            </a>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="<?= $folderName ?>/CAU_HOI_VAN_DAP.pdf" target="_blank" class="btn btn-sm btn-link text-decoration-none text-success py-1 px-1 small fw-semibold" title="Mở file PDF 10 câu hỏi vấn đáp">
+                                    <i class="bi bi-file-earmark-check-fill me-1"></i> Vấn đáp PDF
+                                </a>
+                                <a href="<?= $folderName ?>/public" target="_blank" class="btn btn-sm btn-link text-decoration-none text-muted py-1 px-1 small" title="Chạy thử trên localhost (XAMPP)">
+                                    <i class="bi bi-play-circle me-1"></i> Chạy localhost
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -753,9 +758,12 @@ $qaData = file_exists($qaDataFile) ? json_decode(file_get_contents($qaDataFile),
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-4 d-flex flex-wrap gap-2">
                         <a href="#" id="modalExamPdfBtn" target="_blank" class="btn btn-outline-danger btn-sm fw-bold">
                             <i class="bi bi-file-earmark-pdf-fill me-1"></i> Mở / Tải Đề Bài Gốc (PDF)
+                        </a>
+                        <a href="#" id="modalExamQaPdfBtn" target="_blank" class="btn btn-outline-success btn-sm fw-bold">
+                            <i class="bi bi-file-earmark-check-fill me-1"></i> Mở / Tải 10 Câu Vấn Đáp (PDF)
                         </a>
                     </div>
 
@@ -896,6 +904,9 @@ php artisan serve</code></pre>
 
             const pdfBtn = document.getElementById('modalExamPdfBtn');
             pdfBtn.href = 'Bai' + numStr + '/De_Bai_' + numStr + '.pdf';
+
+            const qaPdfBtn = document.getElementById('modalExamQaPdfBtn');
+            qaPdfBtn.href = 'Bai' + numStr + '/CAU_HOI_VAN_DAP.pdf';
 
             const qaAcc = document.getElementById('modalQaAccordion');
             qaAcc.innerHTML = '';
