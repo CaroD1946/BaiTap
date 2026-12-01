@@ -1,66 +1,66 @@
-# 10 Câu Hỏi Vấn Đáp Hay Gặp - Đề Số 22: Hệ thống quản lý tài liệu nội bộ
+# 10 Câu Hỏi Vấn Đáp Theo Đề & Database - Đề Số 22: Hệ thống quản lý tài liệu nội bộ
 
 - **File đề bài PDF:** `De_Bai_22.pdf`
-- **Database:** `db_bai22` | **Bảng:** `documents` | **Model:** `Document` | **Controller:** `DocumentController`
+- **Database phpMyAdmin:** `db_bai22` | **Bảng:** `documents` | **Model:** `Document` | **Controller:** `DocumentController`
 
 ---
 
-### 1. Chức năng thêm, xem, sửa, xóa của bài 'Hệ thống quản lý tài liệu nội bộ' được khai báo Route ở đâu? `Route::resource('documents', DocumentController::class)` tạo ra những đường dẫn nào?
+### [Đề - Câu 1. Tạo dự án Laravel, cấu hình cơ sở dữ liệu và kiểm tra môi trường chạy ứng dụng.] → Thầy hỏi: Cấu hình kết nối DB `db_bai22` và các thư mục MVC nằm ở đâu?
 
-**Trả lời:** Khai báo tại `routes/web.php`. Lệnh `Route::resource('documents', DocumentController::class)` tự động tạo đủ 7 route chuẩn RESTful: `GET /documents` (index - danh sách), `GET /documents/create` (create - form thêm), `POST /documents` (store - lưu mới), `GET /documents/{id}` (show - chi tiết), `GET /documents/{id}/edit` (edit - form sửa), `PUT/PATCH /documents/{id}` (update - cập nhật), `DELETE /documents/{id}` (destroy - xóa). Ngoài ra còn có `GET /` trỏ về `index`, `POST /toggle-admin` và `POST /reseed`.
-
----
-
-### 2. Hàm `index(Request $request)` trong `app/Http/Controllers/DocumentController.php` làm gì? Đoạn `paginate(10)->withQueryString()` có tác dụng gì?
-
-**Trả lời:** Hàm `index()` dùng Eloquent/Query Builder (`Document::query()`) để lấy danh sách từ bảng `documents`. Nếu người dùng nhập từ khóa `search`, nó lọc theo các cột `doc_code`, `title`, `author` bằng `LIKE %search%`. Nếu có tham số lọc khác khớp tên cột trong bảng (`Schema::hasColumn`), nó lọc tiếp bằng `where`. Cuối cùng `orderBy('id', 'desc')->paginate(10)->withQueryString()` sắp xếp bản ghi mới nhất lên đầu, phân trang 10 dòng/trang và giữ nguyên tham số tìm kiếm trên URL khi bấm chuyển trang.
+**Trả lời:** Kết nối CSDL nằm ở file `.env` (`DB_DATABASE=db_bai22`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`) và `config/database.php`. Các thành phần MVC nằm tại: Route (`routes/web.php`), Controller (`app/Http/Controllers/DocumentController.php`), Model (`app/Models/Document.php`), View (`resources/views/documents/` & `layouts/app.blade.php`), Migration (`database/migrations/2026_01_01_000000_create_documents_table.php`).
 
 ---
 
-### 3. Đoạn code `$request->validate([...])` trong hàm `store()` của `DocumentController` làm gì?
+### [Đề - Câu 2. Khai báo Route cho danh sách tài liệu, tải lên, chi tiết, cập nhật và tải xuống tài liệu.] → Thầy hỏi: Các đường dẫn (Route) của bài này khai báo ở đâu, hàm nào xử lý?
 
-**Trả lời:** Dùng để kiểm tra tính hợp lệ của dữ liệu gửi lên từ form thêm mới trước khi lưu vào database. Cụ thể bài này kiểm tra: `doc_code` (`required|string|max:30`), `title` (`required|string|max:200`), `category` (`required|string`), `author` (`required|string|max:100`).... Nếu dữ liệu sai hoặc thiếu, Laravel tự động quay lại trang trước (`redirect back`), giữ lại dữ liệu đã nhập (`old()`) và gửi biến `$errors` ra View để hiển thị cảnh báo.
-
----
-
-### 4. Hàm `edit($id)` và `update(Request $request, $id)` hoạt động thế nào? Tại sao dùng `Document::findOrFail($id)` thay vì `find($id)`?
-
-**Trả lời:** `edit($id)` tìm bản ghi theo `$id` và mở view `resources/views/documents/edit.blade.php` để sửa. `update()` tìm bản ghi, validate lại dữ liệu, rồi gọi `$item->update($validated)` để cập nhật vào DB. Dùng `findOrFail($id)` để nếu `$id` không tồn tại trong bảng `documents`, Laravel tự trả về trang lỗi **404 Not Found** thay vì trả về `null` gây crash code ở dòng sau.
+**Trả lời:** Khai báo tại `routes/web.php` bằng `Route::resource('documents', DocumentController::class)` (tự sinh 7 route chuẩn: `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`), kèm `Route::get('/')` trỏ về `DocumentController@index`, `POST /toggle-admin` và `POST /reseed`.
 
 ---
 
-### 5. Chức năng phân quyền (Middleware/Role Admin vs Khách) khi xóa dữ liệu được code ở đâu và hoạt động như thế nào?
+### [Đề - Câu 3. Tạo DocumentController xử lý danh sách và chi tiết tài liệu.] → Thầy hỏi: Mở `DocumentController.php`, các hàm `index()`, `show()`, `create()` làm gì?
 
-**Trả lời:** Được xử lý tại hàm `destroy($id)` và `toggleAdmin()` trong `app/Http/Controllers/DocumentController.php` (kết hợp nút chuyển vai trò trên navbar ở `resources/views/layouts/app.blade.php`). Khi bấm 'Xóa', `destroy()` kiểm tra `if (!session('is_admin', true))`: nếu đang ở vai trò Khách (`false`), hệ thống chặn không cho xóa và redirect về danh sách kèm thông báo lỗi 403; nếu là Admin (`true`), mới gọi `$item->delete()`.
-
----
-
-### 6. File Model `app/Models/Document.php` làm gì? Hai thuộc tính `protected $table = 'documents';` và `protected $guarded = [];` có ý nghĩa gì?
-
-**Trả lời:** Model `Document` đại diện cho bảng `documents` trong CSDL `db_bai22` để thao tác dữ liệu theo hướng đối tượng (Eloquent ORM). `$table = 'documents'` chỉ định rõ tên bảng tương ứng. `$guarded = []` cho phép gán dữ liệu hàng loạt (Mass Assignment) khi gọi `Document::create($validated)` hoặc `$item->update($validated)` mà không bị chặn (trái ngược với `$fillable` là liệt kê từng cột được phép).
+**Trả lời:** Trong `app/Http/Controllers/DocumentController.php`: `index(Request $request)` truy vấn bảng `documents` bằng Eloquent (`Document::query()`), sắp xếp mới nhất (`orderBy('id', 'desc')`), phân trang 10 dòng (`paginate(10)`) và trả về view `documents.index`. `show($id)` dùng `Document::findOrFail($id)` lấy 1 bản ghi trả về `documents.show`. `create()` trả về form `documents.create`.
 
 ---
 
-### 7. Cấu trúc bảng `documents` được định nghĩa ở đâu? Hàm `up()` và `down()` trong Migration làm gì?
+### [Đề - Câu 4. Xây dựng View Blade hiển thị tiêu đề, người tải lên và liên kết tải tài liệu.] → Thầy hỏi: Giao diện Blade dùng chung và vòng lặp hiển thị dữ liệu từ DB code ở đâu?
 
-**Trả lời:** Nằm tại `database/migrations/2026_01_01_000000_create_documents_table.php`. Khi chạy `php artisan migrate`, Laravel gọi hàm `up()` để tạo bảng `documents` với các cột: `doc_code` (string), `title` (string), `category` (string), `author` (string), `security_level` (string), `summary` (text) cùng `id` và `timestamps` (`created_at`, `updated_at`). Khi chạy `php artisan migrate:rollback` hoặc `migrate:fresh`, Laravel gọi hàm `down()` (`Schema::dropIfExists('documents')`) để xóa bảng cũ đi.
-
----
-
-### 8. Dữ liệu mẫu ban đầu của bài được tạo ở đâu? Chức năng 'Reset mẫu' (`reseed()`) hoạt động thế nào?
-
-**Trả lời:** Dữ liệu mẫu được định nghĩa trong `database/seeders/DatabaseSeeder.php` (hàm `run()` duyệt mảng `$samples` và gọi `Document::create($sample)`). Khi bấm nút 'Reset mẫu' trên giao diện, route `POST /reseed` gọi hàm `reseed()` trong `DocumentController`: lệnh `Document::truncate()` xóa sạch dữ liệu hiện tại của bảng `documents` và reset ID về 1, sau đó gọi lại `(new DatabaseSeeder())->run()` để nạp lại dữ liệu mẫu gốc.
+**Trả lời:** Layout dùng chung nằm ở `resources/views/layouts/app.blade.php` (chứa Navbar, Bootstrap 5, Flash Message, phần `@yield('content')`). Các trang con trong `resources/views/documents/` (`index.blade.php`, `create.blade.php`, `edit.blade.php`, `show.blade.php`) kế thừa bằng `@extends('layouts.app')` và `@section('content')`. Danh sách dữ liệu từ DB `db_bai22` được lặp bằng `@forelse($items as $row) ... @empty ... @endforelse`.
 
 ---
 
-### 9. Giao diện Blade dùng chung và các trang con nằm ở đâu? Các chỉ thị `@extends`, `@section`, `@csrf`, `@method('PUT')`, `@forelse` làm gì?
+### [Đề - Câu 5. Validation tiêu đề bắt buộc; tệp đúng định dạng, dung lượng và điều kiện tải lên.] → Thầy hỏi: Khi nhập dữ liệu form, đoạn code nào kiểm tra hợp lệ (Validation)?
 
-**Trả lời:** Layout dùng chung nằm ở `resources/views/layouts/app.blade.php` (chứa thanh Navbar, Bootstrap 5, Flash Message), còn các trang chức năng nằm ở `resources/views/documents/` (`index`, `create`, `edit`, `show`). `@extends('layouts.app')` kế thừa layout chung; `@section('content')` chèn nội dung vào vị trí `@yield('content')`; `@csrf` tạo token ẩn chống tấn công giả mạo request (CSRF); `@method('PUT')` giả lập phương thức HTTP PUT cho form sửa vì HTML `<form>` chỉ hỗ trợ GET/POST; `@forelse` lặp danh sách và xử lý trường hợp rỗng (`@empty`).
+**Trả lời:** Kiểm tra tại `$request->validate([...])` trong hàm `store()` và `update()` của `DocumentController.php`. Bài này kiểm tra các cột: `doc_code` (`required|string|max:30`), `title` (`required|string|max:200`), `category` (`required|string`), `author` (`required|string|max:100`), `security_level` (`required|string`), `summary` (`nullable|string`). Nếu nhập sai, Laravel tự quay lại form kèm biến `$errors` và giữ giá trị cũ bằng `old(...)`.
 
 ---
 
-### 10. Khi thao tác thành công hoặc nhập sai dữ liệu form, thông báo được truyền và hiển thị ở đâu?
+### [Đề - Câu 6. Tạo Migration, Model Document; lưu thông tin tài liệu bằng Eloquent.] → Thầy hỏi: Mở phpMyAdmin (`db_bai22` → `documents`), bảng này được tạo từ đâu và Model lưu/sửa dữ liệu thế nào?
 
-**Trả lời:** Trong `DocumentController`, sau khi thêm/sửa/xóa thành công, lệnh `return redirect()->route('documents.index')->with('success', '...')` lưu thông báo vào Flash Session. Ở `resources/views/layouts/app.blade.php`, các khối `@if(session('success'))`, `@if(session('error'))`, `@if(session('info'))` đọc và hiển thị alert Bootstrap. Còn lỗi nhập liệu validation được Laravel tự đẩy vào biến `$errors` và hiển thị qua khối `@if($errors->any())` trong `app.blade.php`.
+**Trả lời:** Bảng `documents` trong `db_bai22` được tạo từ `database/migrations/2026_01_01_000000_create_documents_table.php` gồm các cột: `doc_code` (string), `title` (string), `category` (string), `author` (string), `security_level` (string), `summary` (text) + `id`, `created_at`, `updated_at`. Model `app/Models/Document.php` gắn `$table = 'documents'` và `$guarded = []` để hàm `store()` gọi `Document::create($validated)` (INSERT vào `db_bai22.documents`) và `update()` gọi `$item->update($validated)` (UPDATE dòng theo `id`).
+
+---
+
+### [Đề - Câu 7. Lưu tệp bằng File Storage và sử dụng Query Builder tìm tài liệu theo tiêu đề.] → Thầy hỏi: Chức năng nâng cao (lọc/tìm kiếm Query Builder hoặc xử lý nghiệp vụ Câu 7) code ở đâu?
+
+**Trả lời:** Trong hàm `index()` của `DocumentController.php`: đoạn Query Builder lọc theo từ khóa `search` tìm kiếm `LIKE` trên các cột `doc_code`, `title`, `author`, kết hợp lọc động theo tham số cột (`Schema::hasColumn('documents', $key)`), dùng `paginate(10)->withQueryString()` để giữ điều kiện lọc khi chuyển trang.
+
+---
+
+### [Đề - Câu 8. Bảo vệ tài liệu nội bộ bằng Middleware và kiểm tra quyền tải xuống, tránh cho người chưa được cấp quyền truy cập tệp.] → Thầy hỏi: Chức năng phân quyền (Middleware/Role Admin vs Khách) khi xóa và các trường hợp lỗi xử lý thế nào?
+
+**Trả lời:** Xử lý trong `destroy($id)` và `toggleAdmin()` tại `DocumentController.php`. Khi người dùng chuyển sang vai trò Khách (`session('is_admin') === false`), bấm Xóa sẽ bị chặn và redirect kèm thông báo lỗi 403; khi là Admin (`true`), mới chạy `$item->delete()` xóa dòng khỏi bảng `documents` trong `db_bai22`.
+
+---
+
+### 9. [Vấn đáp trực tiếp trên phpMyAdmin] Thầy mở database `db_bai22` → bảng `documents` trong phpMyAdmin và hỏi: Dữ liệu mẫu ban đầu từ đâu mà có, và bấm 'Reset mẫu' chạy hàm gì?
+
+**Trả lời:** Dữ liệu mẫu được nạp từ `database/seeders/DatabaseSeeder.php` (hàm `run()` gọi `Document::create($sample)`) khi chạy `php artisan migrate --seed`. Nút 'Reset mẫu' trên web gọi `POST /reseed` → hàm `reseed()` trong `DocumentController`: chạy `Document::truncate()` để xóa sạch bảng `documents` trong `db_bai22` (reset `id` về 1) rồi chạy lại `DatabaseSeeder`.
+
+---
+
+### 10. [Vấn đáp luồng Web ↔ Database] Thầy bảo: 'Thêm hoặc sửa 1 dòng trên web rồi F5 lại phpMyAdmin bảng `documents` xem có thay đổi không' — luồng chạy đi qua những file nào?
+
+**Trả lời:** Khi bấm Lưu trên form (`documents/create.blade.php` hoặc `edit.blade.php` có `@csrf`): trình duyệt gửi `POST`/`PUT` → `routes/web.php` điều hướng vào `DocumentController@store` hoặc `update` → kiểm tra `$request->validate(...)` → gọi Eloquent `Model Document` thực thi SQL `INSERT`/`UPDATE` xuống MySQL `db_bai22.documents` → redirect về `documents.index` kèm Flash Session `with('success', ...)` hiển thị trong `layouts/app.blade.php`.
 
 ---

@@ -1,66 +1,66 @@
-# 10 Câu Hỏi Vấn Đáp Hay Gặp - Đề Số 39: Hệ thống quản lý phương tiện
+# 10 Câu Hỏi Vấn Đáp Theo Đề & Database - Đề Số 39: Hệ thống quản lý phương tiện
 
 - **File đề bài PDF:** `De_Bai_39.pdf`
-- **Database:** `db_bai39` | **Bảng:** `vehicles` | **Model:** `Vehicle` | **Controller:** `VehicleController`
+- **Database phpMyAdmin:** `db_bai39` | **Bảng:** `vehicles` | **Model:** `Vehicle` | **Controller:** `VehicleController`
 
 ---
 
-### 1. Chức năng thêm, xem, sửa, xóa của bài 'Hệ thống quản lý phương tiện' được khai báo Route ở đâu? `Route::resource('vehicles', VehicleController::class)` tạo ra những đường dẫn nào?
+### [Đề - Câu 1. Tạo dự án Laravel và cấu hình cơ sở dữ liệu.] → Thầy hỏi: Cấu hình kết nối DB `db_bai39` và các thư mục MVC nằm ở đâu?
 
-**Trả lời:** Khai báo tại `routes/web.php`. Lệnh `Route::resource('vehicles', VehicleController::class)` tự động tạo đủ 7 route chuẩn RESTful: `GET /vehicles` (index - danh sách), `GET /vehicles/create` (create - form thêm), `POST /vehicles` (store - lưu mới), `GET /vehicles/{id}` (show - chi tiết), `GET /vehicles/{id}/edit` (edit - form sửa), `PUT/PATCH /vehicles/{id}` (update - cập nhật), `DELETE /vehicles/{id}` (destroy - xóa). Ngoài ra còn có `GET /` trỏ về `index`, `POST /toggle-admin` và `POST /reseed`.
-
----
-
-### 2. Hàm `index(Request $request)` trong `app/Http/Controllers/VehicleController.php` làm gì? Đoạn `paginate(10)->withQueryString()` có tác dụng gì?
-
-**Trả lời:** Hàm `index()` dùng Eloquent/Query Builder (`Vehicle::query()`) để lấy danh sách từ bảng `vehicles`. Nếu người dùng nhập từ khóa `search`, nó lọc theo các cột `license_plate`, `driver_name` bằng `LIKE %search%`. Nếu có tham số lọc khác khớp tên cột trong bảng (`Schema::hasColumn`), nó lọc tiếp bằng `where`. Cuối cùng `orderBy('id', 'desc')->paginate(10)->withQueryString()` sắp xếp bản ghi mới nhất lên đầu, phân trang 10 dòng/trang và giữ nguyên tham số tìm kiếm trên URL khi bấm chuyển trang.
+**Trả lời:** Kết nối CSDL nằm ở file `.env` (`DB_DATABASE=db_bai39`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`) và `config/database.php`. Các thành phần MVC nằm tại: Route (`routes/web.php`), Controller (`app/Http/Controllers/VehicleController.php`), Model (`app/Models/Vehicle.php`), View (`resources/views/vehicles/` & `layouts/app.blade.php`), Migration (`database/migrations/2026_01_01_000000_create_vehicles_table.php`).
 
 ---
 
-### 3. Đoạn code `$request->validate([...])` trong hàm `store()` của `VehicleController` làm gì?
+### [Đề - Câu 2. Khai báo Route cho danh sách phương tiện, tạo mới, chi tiết và cập nhật phương tiện.] → Thầy hỏi: Các đường dẫn (Route) của bài này khai báo ở đâu, hàm nào xử lý?
 
-**Trả lời:** Dùng để kiểm tra tính hợp lệ của dữ liệu gửi lên từ form thêm mới trước khi lưu vào database. Cụ thể bài này kiểm tra: `license_plate` (`required|string|max:20`), `vehicle_type` (`required|string`), `payload_tons` (`required|numeric|min:0.5`), `inspection_date` (`required|date`).... Nếu dữ liệu sai hoặc thiếu, Laravel tự động quay lại trang trước (`redirect back`), giữ lại dữ liệu đã nhập (`old()`) và gửi biến `$errors` ra View để hiển thị cảnh báo.
-
----
-
-### 4. Hàm `edit($id)` và `update(Request $request, $id)` hoạt động thế nào? Tại sao dùng `Vehicle::findOrFail($id)` thay vì `find($id)`?
-
-**Trả lời:** `edit($id)` tìm bản ghi theo `$id` và mở view `resources/views/vehicles/edit.blade.php` để sửa. `update()` tìm bản ghi, validate lại dữ liệu, rồi gọi `$item->update($validated)` để cập nhật vào DB. Dùng `findOrFail($id)` để nếu `$id` không tồn tại trong bảng `vehicles`, Laravel tự trả về trang lỗi **404 Not Found** thay vì trả về `null` gây crash code ở dòng sau.
+**Trả lời:** Khai báo tại `routes/web.php` bằng `Route::resource('vehicles', VehicleController::class)` (tự sinh 7 route chuẩn: `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`), kèm `Route::get('/')` trỏ về `VehicleController@index`, `POST /toggle-admin` và `POST /reseed`.
 
 ---
 
-### 5. Chức năng phân quyền (Middleware/Role Admin vs Khách) khi xóa dữ liệu được code ở đâu và hoạt động như thế nào?
+### [Đề - Câu 3. Tạo VehicleController xử lý danh sách và chi tiết phương tiện.] → Thầy hỏi: Mở `VehicleController.php`, các hàm `index()`, `show()`, `create()` làm gì?
 
-**Trả lời:** Được xử lý tại hàm `destroy($id)` và `toggleAdmin()` trong `app/Http/Controllers/VehicleController.php` (kết hợp nút chuyển vai trò trên navbar ở `resources/views/layouts/app.blade.php`). Khi bấm 'Xóa', `destroy()` kiểm tra `if (!session('is_admin', true))`: nếu đang ở vai trò Khách (`false`), hệ thống chặn không cho xóa và redirect về danh sách kèm thông báo lỗi 403; nếu là Admin (`true`), mới gọi `$item->delete()`.
-
----
-
-### 6. File Model `app/Models/Vehicle.php` làm gì? Hai thuộc tính `protected $table = 'vehicles';` và `protected $guarded = [];` có ý nghĩa gì?
-
-**Trả lời:** Model `Vehicle` đại diện cho bảng `vehicles` trong CSDL `db_bai39` để thao tác dữ liệu theo hướng đối tượng (Eloquent ORM). `$table = 'vehicles'` chỉ định rõ tên bảng tương ứng. `$guarded = []` cho phép gán dữ liệu hàng loạt (Mass Assignment) khi gọi `Vehicle::create($validated)` hoặc `$item->update($validated)` mà không bị chặn (trái ngược với `$fillable` là liệt kê từng cột được phép).
+**Trả lời:** Trong `app/Http/Controllers/VehicleController.php`: `index(Request $request)` truy vấn bảng `vehicles` bằng Eloquent (`Vehicle::query()`), sắp xếp mới nhất (`orderBy('id', 'desc')`), phân trang 10 dòng (`paginate(10)`) và trả về view `vehicles.index`. `show($id)` dùng `Vehicle::findOrFail($id)` lấy 1 bản ghi trả về `vehicles.show`. `create()` trả về form `vehicles.create`.
 
 ---
 
-### 7. Cấu trúc bảng `vehicles` được định nghĩa ở đâu? Hàm `up()` và `down()` trong Migration làm gì?
+### [Đề - Câu 4. Xây dựng View Blade hiển thị biển số, loại xe, tải trọng và trạng thái.] → Thầy hỏi: Giao diện Blade dùng chung và vòng lặp hiển thị dữ liệu từ DB code ở đâu?
 
-**Trả lời:** Nằm tại `database/migrations/2026_01_01_000000_create_vehicles_table.php`. Khi chạy `php artisan migrate`, Laravel gọi hàm `up()` để tạo bảng `vehicles` với các cột: `license_plate` (string), `vehicle_type` (string), `payload_tons` (double), `inspection_date` (date), `status` (string), `driver_name` (string) cùng `id` và `timestamps` (`created_at`, `updated_at`). Khi chạy `php artisan migrate:rollback` hoặc `migrate:fresh`, Laravel gọi hàm `down()` (`Schema::dropIfExists('vehicles')`) để xóa bảng cũ đi.
-
----
-
-### 8. Dữ liệu mẫu ban đầu của bài được tạo ở đâu? Chức năng 'Reset mẫu' (`reseed()`) hoạt động thế nào?
-
-**Trả lời:** Dữ liệu mẫu được định nghĩa trong `database/seeders/DatabaseSeeder.php` (hàm `run()` duyệt mảng `$samples` và gọi `Vehicle::create($sample)`). Khi bấm nút 'Reset mẫu' trên giao diện, route `POST /reseed` gọi hàm `reseed()` trong `VehicleController`: lệnh `Vehicle::truncate()` xóa sạch dữ liệu hiện tại của bảng `vehicles` và reset ID về 1, sau đó gọi lại `(new DatabaseSeeder())->run()` để nạp lại dữ liệu mẫu gốc.
+**Trả lời:** Layout dùng chung nằm ở `resources/views/layouts/app.blade.php` (chứa Navbar, Bootstrap 5, Flash Message, phần `@yield('content')`). Các trang con trong `resources/views/vehicles/` (`index.blade.php`, `create.blade.php`, `edit.blade.php`, `show.blade.php`) kế thừa bằng `@extends('layouts.app')` và `@section('content')`. Danh sách dữ liệu từ DB `db_bai39` được lặp bằng `@forelse($items as $row) ... @empty ... @endforelse`.
 
 ---
 
-### 9. Giao diện Blade dùng chung và các trang con nằm ở đâu? Các chỉ thị `@extends`, `@section`, `@csrf`, `@method('PUT')`, `@forelse` làm gì?
+### [Đề - Câu 5. Validation biển số duy nhất, loại xe bắt buộc, tải trọng dương và ngày đăng kiểm hợp lệ.] → Thầy hỏi: Khi nhập dữ liệu form, đoạn code nào kiểm tra hợp lệ (Validation)?
 
-**Trả lời:** Layout dùng chung nằm ở `resources/views/layouts/app.blade.php` (chứa thanh Navbar, Bootstrap 5, Flash Message), còn các trang chức năng nằm ở `resources/views/vehicles/` (`index`, `create`, `edit`, `show`). `@extends('layouts.app')` kế thừa layout chung; `@section('content')` chèn nội dung vào vị trí `@yield('content')`; `@csrf` tạo token ẩn chống tấn công giả mạo request (CSRF); `@method('PUT')` giả lập phương thức HTTP PUT cho form sửa vì HTML `<form>` chỉ hỗ trợ GET/POST; `@forelse` lặp danh sách và xử lý trường hợp rỗng (`@empty`).
+**Trả lời:** Kiểm tra tại `$request->validate([...])` trong hàm `store()` và `update()` của `VehicleController.php`. Bài này kiểm tra các cột: `license_plate` (`required|string|max:20`), `vehicle_type` (`required|string`), `payload_tons` (`required|numeric|min:0.5`), `inspection_date` (`required|date`), `status` (`required|string`), `driver_name` (`nullable|string|max:100`). Nếu nhập sai, Laravel tự quay lại form kèm biến `$errors` và giữ giá trị cũ bằng `old(...)`.
 
 ---
 
-### 10. Khi thao tác thành công hoặc nhập sai dữ liệu form, thông báo được truyền và hiển thị ở đâu?
+### [Đề - Câu 6. Tạo Migration, Model Vehicle; triển khai CRUD bằng Eloquent.] → Thầy hỏi: Mở phpMyAdmin (`db_bai39` → `vehicles`), bảng này được tạo từ đâu và Model lưu/sửa dữ liệu thế nào?
 
-**Trả lời:** Trong `VehicleController`, sau khi thêm/sửa/xóa thành công, lệnh `return redirect()->route('vehicles.index')->with('success', '...')` lưu thông báo vào Flash Session. Ở `resources/views/layouts/app.blade.php`, các khối `@if(session('success'))`, `@if(session('error'))`, `@if(session('info'))` đọc và hiển thị alert Bootstrap. Còn lỗi nhập liệu validation được Laravel tự đẩy vào biến `$errors` và hiển thị qua khối `@if($errors->any())` trong `app.blade.php`.
+**Trả lời:** Bảng `vehicles` trong `db_bai39` được tạo từ `database/migrations/2026_01_01_000000_create_vehicles_table.php` gồm các cột: `license_plate` (string), `vehicle_type` (string), `payload_tons` (double), `inspection_date` (date), `status` (string), `driver_name` (string) + `id`, `created_at`, `updated_at`. Model `app/Models/Vehicle.php` gắn `$table = 'vehicles'` và `$guarded = []` để hàm `store()` gọi `Vehicle::create($validated)` (INSERT vào `db_bai39.vehicles`) và `update()` gọi `$item->update($validated)` (UPDATE dòng theo `id`).
+
+---
+
+### [Đề - Câu 7. Sử dụng Query Builder lọc phương tiện theo loại xe, trạng thái và thời gian đăng kiểm.] → Thầy hỏi: Chức năng nâng cao (lọc/tìm kiếm Query Builder hoặc xử lý nghiệp vụ Câu 7) code ở đâu?
+
+**Trả lời:** Trong hàm `index()` của `VehicleController.php`: đoạn Query Builder lọc theo từ khóa `search` tìm kiếm `LIKE` trên các cột `license_plate`, `driver_name`, kết hợp lọc động theo tham số cột (`Schema::hasColumn('vehicles', $key)`), dùng `paginate(10)->withQueryString()` để giữ điều kiện lọc khi chuyển trang.
+
+---
+
+### [Đề - Câu 8. Bảo vệ chức năng quản trị bằng Middleware; kiểm thử biển số trùng và cập nhật trạng thái hoạt động.] → Thầy hỏi: Chức năng phân quyền (Middleware/Role Admin vs Khách) khi xóa và các trường hợp lỗi xử lý thế nào?
+
+**Trả lời:** Xử lý trong `destroy($id)` và `toggleAdmin()` tại `VehicleController.php`. Khi người dùng chuyển sang vai trò Khách (`session('is_admin') === false`), bấm Xóa sẽ bị chặn và redirect kèm thông báo lỗi 403; khi là Admin (`true`), mới chạy `$item->delete()` xóa dòng khỏi bảng `vehicles` trong `db_bai39`.
+
+---
+
+### 9. [Vấn đáp trực tiếp trên phpMyAdmin] Thầy mở database `db_bai39` → bảng `vehicles` trong phpMyAdmin và hỏi: Dữ liệu mẫu ban đầu từ đâu mà có, và bấm 'Reset mẫu' chạy hàm gì?
+
+**Trả lời:** Dữ liệu mẫu được nạp từ `database/seeders/DatabaseSeeder.php` (hàm `run()` gọi `Vehicle::create($sample)`) khi chạy `php artisan migrate --seed`. Nút 'Reset mẫu' trên web gọi `POST /reseed` → hàm `reseed()` trong `VehicleController`: chạy `Vehicle::truncate()` để xóa sạch bảng `vehicles` trong `db_bai39` (reset `id` về 1) rồi chạy lại `DatabaseSeeder`.
+
+---
+
+### 10. [Vấn đáp luồng Web ↔ Database] Thầy bảo: 'Thêm hoặc sửa 1 dòng trên web rồi F5 lại phpMyAdmin bảng `vehicles` xem có thay đổi không' — luồng chạy đi qua những file nào?
+
+**Trả lời:** Khi bấm Lưu trên form (`vehicles/create.blade.php` hoặc `edit.blade.php` có `@csrf`): trình duyệt gửi `POST`/`PUT` → `routes/web.php` điều hướng vào `VehicleController@store` hoặc `update` → kiểm tra `$request->validate(...)` → gọi Eloquent `Model Vehicle` thực thi SQL `INSERT`/`UPDATE` xuống MySQL `db_bai39.vehicles` → redirect về `vehicles.index` kèm Flash Session `with('success', ...)` hiển thị trong `layouts/app.blade.php`.
 
 ---
