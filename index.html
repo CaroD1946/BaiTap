@@ -3264,6 +3264,9 @@
                         </a>
                     </div>
 
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-folder2-open text-warning me-2"></i> Giải Thích Cấu Trúc Bài Này (Cái Gì Nằm Ở Đâu?):</h6>
+                    <div class="card bg-light border-0 rounded-3 p-3 mb-4 small" id="modalStructureBox"></div>
+
                     <h6 class="fw-bold text-danger mb-3"><i class="bi bi-patch-question-fill me-2"></i> 10 Câu Hỏi Vấn Đáp Giảng Viên Hay Hỏi Khi Chấm Bài:</h6>
                     <div class="accordion mb-4" id="modalQaAccordion"></div>
 
@@ -3404,6 +3407,19 @@ php artisan serve</code></pre>
 
             const qaPdfBtn = document.getElementById('modalExamQaPdfBtn');
             qaPdfBtn.href = 'Bai' + numStr + '/CAU_HOI_VAN_DAP.pdf';
+
+            const structBox = document.getElementById('modalStructureBox');
+            structBox.innerHTML = `
+                <ul class="mb-0 ps-3" style="line-height: 1.7;">
+                    <li><strong>Model (<code>${model}</code>) nằm ở:</strong> <code>app/Models/${model}.php</code> &rarr; đại diện cho bảng <code>${table}</code>.</li>
+                    <li><strong>Controller (<code>${model}Controller</code>) nằm ở:</strong> <code>app/Http/Controllers/${model}Controller.php</code> &rarr; xử lý danh sách, tìm kiếm, thêm, sửa, xóa.</li>
+                    <li><strong>Route (đường dẫn web) nằm ở:</strong> <code>routes/web.php</code> &rarr; nối URL với các hàm trong Controller.</li>
+                    <li><strong>Giao diện (View Blade) nằm ở:</strong> <code>resources/views/${table}/</code> (<code>index</code>, <code>create</code>, <code>edit</code>, <code>show</code>) và khung chung <code>resources/views/layouts/app.blade.php</code>.</li>
+                    <li><strong>Tạo bảng Database (Migration) nằm ở:</strong> <code>database/migrations/</code> &rarr; tạo bảng <code>${table}</code> khi chạy <code>php artisan migrate</code>.</li>
+                    <li><strong>Dữ liệu mẫu (Seeder) nằm ở:</strong> <code>database/seeders/DatabaseSeeder.php</code> &rarr; chèn dữ liệu mẫu vào <code>${table}</code>.</li>
+                    <li><strong>Cấu hình Database (<code>${db}</code>) nằm ở:</strong> <code>.env</code> (và <code>.env.example</code>).</li>
+                </ul>
+            `;
 
             const qaAcc = document.getElementById('modalQaAccordion');
             qaAcc.innerHTML = '';
