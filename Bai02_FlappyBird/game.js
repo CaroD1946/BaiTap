@@ -289,6 +289,10 @@ function drawBird() {
         ctx.translate(bird.x + bird.width / 2, bird.y + bird.height / 2);
         const angle = Math.max(-0.4, Math.min(0.6, bird.vy * 0.06));
         ctx.rotate(angle);
+        // Ảnh chim.png quay mặt sang trái -> lật ngang để quay đúng hướng bay sang phải
+        if (THEME.birdSrc && THEME.birdSrc.includes("chim.png")) {
+            ctx.scale(-1, 1);
+        }
         ctx.drawImage(birdImg, -bird.width / 2, -bird.height / 2, bird.width, bird.height);
         ctx.restore();
     } else {
