@@ -34,6 +34,7 @@ let gameRunning = false;
 let animId = null;
 let score = 0;
 let frameCount = 0;
+let gameOverAt = 0;
 
 let basePipeSpeed = 3.2;
 let pipeSpeed = basePipeSpeed;
@@ -107,6 +108,7 @@ function resetAndStart() {
 
 function gameOver() {
     gameRunning = false;
+    gameOverAt = performance.now();
     cancelAnimationFrame(animId);
     statusText.textContent = `Bạn Đã Thua! Điểm: ${score}`;
     statusText.classList.remove("hidden");
@@ -118,16 +120,34 @@ function flap() {
     bird.vy = bird.jumpPower;
 }
 
+const enterBanner = document.querySelector(".enter-banner");
+if (enterBanner) {
+    enterBanner.addEventListener("click", () => {
+        if (!gameRunning) resetAndStart();
+    });
+}
+
 window.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter") {
+        e.preventDefault();
         if (!gameRunning) resetAndStart();
     } else if (e.code === "Space" || e.key === "ArrowUp") {
         e.preventDefault();
-        flap();
+        if (!gameRunning && performance.now() - gameOverAt > 400) {
+            resetAndStart();
+        } else {
+            flap();
+        }
     }
 });
 
-canvas.addEventListener("mousedown", flap);
+canvas.addEventListener("mousedown", () => {
+    if (!gameRunning && performance.now() - gameOverAt > 400) {
+        resetAndStart();
+    } else {
+        flap();
+    }
+});
 
 function update() {
     frameCount++;
