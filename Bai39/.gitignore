@@ -1,8 +1,0 @@
-/vendor
-.env
-/storage/*.key
-/public/storage
-/storage/framework/cache/data/*
-/storage/framework/sessions/*
-/storage/framework/views/*
-/storage/logs/*
