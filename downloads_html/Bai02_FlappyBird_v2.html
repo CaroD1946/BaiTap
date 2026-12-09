@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlappyBird - Bản 2: Sunset Hoàng Hôn</title>
+    <style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background-color: #0f172a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-wrapper {
+    position: relative;
+    width: 900px;
+    height: 540px;
+    border: 2px solid #ffffff;
+    overflow: hidden;
+    background-color: #0099cc;
+}
+
+.score-label {
+    position: absolute;
+    top: 10px;
+    left: 16px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 36px;
+    color: #ffffff;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.45);
+    z-index: 15;
+    pointer-events: none;
+}
+
+.overlay-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.overlay-screen.hidden {
+    display: none;
+}
+
+.status-text {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 30px;
+    font-weight: bold;
+    color: #fee2e2;
+    background: rgba(185, 28, 28, 0.85);
+    padding: 8px 22px;
+    border-radius: 6px;
+}
+
+.status-text.hidden {
+    display: none;
+}
+
+.enter-banner {
+    background-color: #2ea4df;
+    color: #ffffff;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 36px;
+    padding: 8px 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.hint-text {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: #ffffff;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 5px 12px;
+    border-radius: 4px;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+</style>
+    <style>.enter-banner { background-color: #ea580c; }</style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="score-label">Điểm : <span id="scoreValue">0</span></div>
+        <div id="overlayScreen" class="overlay-screen">
+            <div id="statusText" class="status-text hidden">Bạn Đã Thua!</div>
+            <div class="enter-banner">Press Enter To Restart</div>
+            <div class="hint-text">Bản 2: Sunset Hoàng Hôn | Nhấn Enter để bắt đầu — Space / Click / ↑ để bay</div>
+        </div>
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+    </div>
+    <script>window.GAME_THEME = {"id": "sunset", "skyGradient": ["#7c2d12", "#f97316"], "bgSrc": "../images/background.png", "birdSrc": "../images/flappybird.png", "pipeColor": "#92400e", "pipeBorder": "#451a03", "sunColor": "rgba(253, 224, 71, 0.85)"};</script>
+    <script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const scoreEl = document.getElementById("scoreValue");
+const overlayScreen = document.getElementById("overlayScreen");
+const statusText = document.getElementById("statusText");
+
+const THEME = Object.assign(
+    {
+        id: "classic",
+        skyGradient: ["#0099cc", "#0099cc"],
+        bgSrc: "../images/background.png",
+        bgFull: false,
+        birdSrc: "../images/chim.png",
+        pipeSrc: "../images/pipes.png",
+        pipeColor: null,
+        pipeBorder: null,
+        stars: false,
+        sunColor: null,
+    },
+    window.GAME_THEME || {}
+);
+
+const bgImg = new Image();
+if (THEME.bgSrc) bgImg.src = THEME.bgSrc;
+
+const birdImg = new Image();
+birdImg.src = THEME.birdSrc;
+
+const pipeImg = new Image();
+if (THEME.pipeSrc) pipeImg.src = THEME.pipeSrc;
+
+let gameRunning = false;
+let animId = null;
+let score = 0;
+let frameCount = 0;
+
+let basePipeSpeed = 3.2;
+let pipeSpeed = basePipeSpeed;
+let spawnInterval = 115;
+
+const bird = {
+    x: 240,
+    y: 200,
+    width: 54,
+    height: 38,
+    vy: 0,
+    gravity: 0.38,
+    jumpPower: -7.5,
+    speedBoosted: false,
+};
+
+let pipes = [];
+const PIPE_WIDTH = 72;
+const PIPE_GAP = 165;
+
+const bgStars = Array.from({ length: 45 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * (canvas.height * 0.65),
+    r: 1 + Math.random() * 2,
+}));
+
+function spawnPipe(offsetX = 0) {
+    const minTop = 65;
+    const maxTop = canvas.height - PIPE_GAP - 95;
+    const baseTopHeight = minTop + Math.random() * (maxTop - minTop);
+
+    pipes.push({
+        x: canvas.width + offsetX,
+        baseTopHeight,
+        topHeight: baseTopHeight,
+        passed: false,
+        bobPhase: Math.random() * Math.PI * 2,
+        bobSpeed: 0.04 + Math.random() * 0.03,
+        bobAmp: 28 + Math.random() * 22,
+    });
+}
+
+function initInitialPipes() {
+    pipes = [];
+    for (let i = 0; i < 3; i++) spawnPipe(i * 290);
+}
+
+function resetAndStart() {
+    score = 0;
+    frameCount = 0;
+    scoreEl.textContent = score;
+    pipeSpeed = basePipeSpeed;
+    spawnInterval = 115;
+
+    bird.x = 240;
+    bird.y = 200;
+    bird.vy = 0;
+    bird.gravity = 0.38;
+    bird.jumpPower = -7.5;
+    bird.speedBoosted = false;
+
+    initInitialPipes();
+
+    statusText.classList.add("hidden");
+    overlayScreen.classList.add("hidden");
+    gameRunning = true;
+
+    if (animId) cancelAnimationFrame(animId);
+    loop();
+}
+
+function gameOver() {
+    gameRunning = false;
+    cancelAnimationFrame(animId);
+    statusText.textContent = `Bạn Đã Thua! Điểm: ${score}`;
+    statusText.classList.remove("hidden");
+    overlayScreen.classList.remove("hidden");
+}
+
+function flap() {
+    if (!gameRunning) return;
+    bird.vy = bird.jumpPower;
+}
+
+window.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        if (!gameRunning) resetAndStart();
+    } else if (e.code === "Space" || e.key === "ArrowUp") {
+        e.preventDefault();
+        flap();
+    }
+});
+
+canvas.addEventListener("mousedown", flap);
+
+function update() {
+    frameCount++;
+    bird.vy += bird.gravity;
+    bird.y += bird.vy;
+
+    if (frameCount % 240 === 0) {
+        pipeSpeed = Math.min(7.0, pipeSpeed + 0.25);
+        spawnInterval = Math.max(62, spawnInterval - 6);
+    }
+
+    const lastPipe = pipes[pipes.length - 1];
+    if (pipes.length < 5 && (!lastPipe || canvas.width - lastPipe.x >= spawnInterval * 2.3)) {
+        spawnPipe(0);
+    }
+
+    if (score >= 10 && !bird.speedBoosted) {
+        bird.speedBoosted = true;
+        pipeSpeed += 1.2;
+        bird.gravity = 0.44;
+        bird.jumpPower = -8.2;
+    }
+
+    for (let i = pipes.length - 1; i >= 0; i--) {
+        const p = pipes[i];
+        p.x -= pipeSpeed;
+
+        p.bobPhase += p.bobSpeed;
+        const offset = Math.sin(p.bobPhase) * p.bobAmp;
+        p.topHeight = Math.max(45, Math.min(canvas.height - PIPE_GAP - 55, p.baseTopHeight + offset));
+        const bottomY = p.topHeight + PIPE_GAP;
+
+        if (!p.passed && p.x + PIPE_WIDTH < bird.x) {
+            p.passed = true;
+            score++;
+            scoreEl.textContent = score;
+        }
+
+        const hitBoxPad = 6;
+        const bx1 = bird.x + hitBoxPad;
+        const bx2 = bird.x + bird.width - hitBoxPad;
+        const by1 = bird.y + hitBoxPad;
+        const by2 = bird.y + bird.height - hitBoxPad;
+
+        if (bx2 > p.x && bx1 < p.x + PIPE_WIDTH) {
+            if (by1 < p.topHeight || by2 > bottomY) {
+                gameOver();
+                return;
+            }
+        }
+
+        if (p.x + PIPE_WIDTH < -20) pipes.splice(i, 1);
+    }
+
+    if (bird.y < 0 || bird.y + bird.height > canvas.height) {
+        gameOver();
+    }
+}
+
+function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, THEME.skyGradient[0]);
+    g.addColorStop(1, THEME.skyGradient[1]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (THEME.stars) {
+        ctx.fillStyle = "#ffffff";
+        for (const st of bgStars) {
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    if (THEME.sunColor) {
+        ctx.save();
+        ctx.fillStyle = THEME.sunColor;
+        ctx.beginPath();
+        ctx.arc(730, 110, 48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    if (THEME.bgSrc && bgImg.complete && bgImg.naturalWidth > 0) {
+        if (THEME.bgFull) {
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+        } else {
+            const bgHeight = 320;
+            ctx.drawImage(bgImg, 0, canvas.height - bgHeight, canvas.width, bgHeight);
+        }
+    }
+}
+
+function drawPipes() {
+    for (const p of pipes) {
+        const bottomY = p.topHeight + PIPE_GAP;
+        const bottomHeight = canvas.height - bottomY;
+
+        if (!THEME.pipeColor && THEME.pipeSrc && pipeImg.complete && pipeImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.translate(p.x + PIPE_WIDTH / 2, p.topHeight);
+            ctx.scale(1, -1);
+            ctx.drawImage(pipeImg, -PIPE_WIDTH / 2, 0, PIPE_WIDTH, p.topHeight);
+            ctx.restore();
+            ctx.drawImage(pipeImg, p.x, bottomY, PIPE_WIDTH, bottomHeight);
+        } else {
+            ctx.save();
+            ctx.fillStyle = THEME.pipeColor || "#16a34a";
+            ctx.strokeStyle = THEME.pipeBorder || "#14532d";
+            ctx.lineWidth = 3;
+            if (THEME.pipeGlow) {
+                ctx.shadowColor = THEME.pipeGlow;
+                ctx.shadowBlur = 12;
+            }
+            ctx.fillRect(p.x, 0, PIPE_WIDTH, p.topHeight);
+            ctx.strokeRect(p.x, 0, PIPE_WIDTH, p.topHeight);
+            ctx.fillRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
+            ctx.strokeRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
+
+            ctx.fillRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
+            ctx.strokeRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
+            ctx.fillRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
+            ctx.strokeRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
+            ctx.restore();
+        }
+    }
+}
+
+function drawBird() {
+    if (birdImg.complete && birdImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(bird.x + bird.width / 2, bird.y + bird.height / 2);
+        const angle = Math.max(-0.4, Math.min(0.6, bird.vy * 0.06));
+        ctx.rotate(angle);
+        ctx.drawImage(birdImg, -bird.width / 2, -bird.height / 2, bird.width, bird.height);
+        ctx.restore();
+    } else {
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(bird.x, bird.y, bird.width, bird.height);
+    }
+}
+
+function draw() {
+    drawBackground();
+    drawPipes();
+    drawBird();
+}
+
+function loop() {
+    if (!gameRunning) return;
+    update();
+    if (!gameRunning) return;
+    draw();
+    animId = requestAnimationFrame(loop);
+}
+
+bgImg.onload = () => {
+    if (!gameRunning) drawBackground();
+};
+drawBackground();
+
+</script>
+</body>
+</html>
