@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phá Gạch - Bản 3: Retro Arcade 8-bit</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #18181b; }
+        .start-screen { background-color: #27272a; }
+        .start-box { border-color: #facc15; }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen" class="start-screen">
+            <div class="start-box">
+                <h1>Game Phá Gạch</h1>
+                <p>Bản 3: Retro Arcade 8-bit<br>Click chuột trái để chơi</p>
+                <button id="btnStart" type="button">Bắt đầu chơi</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="560"></canvas>
+        <div id="endScreen" class="end-screen hidden">
+            <div class="end-box">
+                <h2 id="endTitle">Bạn Đã Thua!</h2>
+                <p id="endStats">Điểm của bạn: 0</p>
+                <button id="btnRestart" type="button">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+    <script>window.GAME_THEME = {"id": "pixel", "bgSrc": null, "bgGradient": ["#1e293b", "#0f172a"], "brickStyle": "pixel", "rowColors": ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed", "#db2777"], "paddleColor": "#facc15", "ballColor": "#4ade80", "ballStroke": "#000000", "hudBg": "#000000", "hudText": "#facc15", "particles": true};</script>
+    <script src="game.js"></script>
+</body>
+</html>

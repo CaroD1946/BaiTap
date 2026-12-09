@@ -10,18 +10,33 @@ const livesIconsEl = document.getElementById("livesIcons");
 const energyFillEl = document.getElementById("energyFill");
 const energyValueEl = document.getElementById("energyValue");
 
-// Tài nguyên hình ảnh
+const THEME = Object.assign(
+    {
+        id: "classic",
+        bgSrc: "../images/images.jpg",
+        bgRepeat: true,
+        gridBg: false,
+        playerSrc: "../images/may01.psd.png",
+        enemy1Src: "../images/quai01.png",
+        enemy2Src: "../images/quai1.png",
+        bulletColor: "#22c55e",
+        doubleBullet: false,
+        particles: false,
+    },
+    window.GAME_THEME || {}
+);
+
 const bgImg = new Image();
-bgImg.src = "../images/images.jpg";
+if (THEME.bgSrc) bgImg.src = THEME.bgSrc;
 
 const playerImg = new Image();
-playerImg.src = "../images/may01.psd.png";
+playerImg.src = THEME.playerSrc;
 
 const enemy1Img = new Image();
-enemy1Img.src = "../images/quai01.png";
+enemy1Img.src = THEME.enemy1Src;
 
 const enemy2Img = new Image();
-enemy2Img.src = "../images/quai1.png";
+enemy2Img.src = THEME.enemy2Src;
 
 const fuelImg = new Image();
 fuelImg.src = "../images/nhienlieu.png";
@@ -32,11 +47,12 @@ starImg.src = "../images/star.png";
 let gameRunning = false;
 let animId = null;
 let score = 0;
-let lives = 3; // Câu 3.4: 3 lượt chơi
-let energy = 100; // Câu 3.2: Năng lượng giảm dần theo từng giây
+let lives = 3;
+let energy = 100;
 let frameCount = 0;
 let lastEnergyTick = 0;
 let shootCooldown = 0;
+let particles = [];
 
 const player = {
     width: 60,
@@ -60,11 +76,10 @@ function updateHUD() {
     energyValueEl.textContent = `${energy}%`;
 }
 
-// Câu 3.1: Tạo ra 2 loại chướng ngại vật, mỗi loại từ 5 - 10 con bay ngẫu nhiên từ trên xuống dưới
 function spawnEnemyWave() {
     enemies = [];
-    const countType1 = 5 + Math.floor(Math.random() * 6); // 5 - 10
-    const countType2 = 5 + Math.floor(Math.random() * 6); // 5 - 10
+    const countType1 = 5 + Math.floor(Math.random() * 6);
+    const countType2 = 5 + Math.floor(Math.random() * 6);
 
     for (let i = 0; i < countType1; i++) {
         enemies.push({
@@ -101,7 +116,6 @@ function spawnFuel() {
     });
 }
 
-// Câu 3.3: Ngôi sao bay ngẫu nhiên từ trên xuống dưới
 function spawnStar() {
     stars.push({
         x: 25 + Math.random() * (canvas.width - 60),
@@ -113,12 +127,27 @@ function spawnStar() {
     });
 }
 
+function spawnBurst(x, y) {
+    if (!THEME.particles) return;
+    for (let i = 0; i < 8; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 5,
+            vy: (Math.random() - 0.5) * 5,
+            life: 18,
+            color: THEME.bulletColor,
+        });
+    }
+}
+
 function startGame() {
     score = 0;
     lives = 3;
     energy = 100;
     frameCount = 0;
     lastEnergyTick = performance.now();
+    particles = [];
 
     player.x = canvas.width / 2 - player.width / 2;
     player.y = canvas.height - 68;
@@ -147,21 +176,18 @@ function endGame(reason) {
 
 function shoot() {
     if (!gameRunning || shootCooldown > 0) return;
-    bullets.push({
-        x: player.x + player.width / 2 - 2.5,
-        y: player.y - 12,
-        width: 5,
-        height: 15,
-        vy: 9,
-    });
+    if (THEME.doubleBullet) {
+        bullets.push({ x: player.x + 10, y: player.y - 10, width: 5, height: 15, vy: 9 });
+        bullets.push({ x: player.x + player.width - 15, y: player.y - 10, width: 5, height: 15, vy: 9 });
+    } else {
+        bullets.push({ x: player.x + player.width / 2 - 2.5, y: player.y - 12, width: 5, height: 15, vy: 9 });
+    }
     shootCooldown = 9;
 }
 
-// Câu 1: Nhấn nút trái chuột hoặc phím Space để bắt đầu
 startOverlay.addEventListener("mousedown", (e) => {
     if (e.button === 0 && !gameRunning) startGame();
 });
-
 endOverlay.addEventListener("mousedown", (e) => {
     if (e.button === 0 && !gameRunning) startGame();
 });
@@ -170,14 +196,10 @@ window.addEventListener("keydown", (e) => {
     keys[e.code] = true;
     if (e.code === "Space") {
         e.preventDefault();
-        if (!gameRunning) {
-            startGame();
-        } else {
-            shoot();
-        }
+        if (!gameRunning) startGame();
+        else shoot();
     }
 });
-
 window.addEventListener("keyup", (e) => {
     keys[e.code] = false;
 });
@@ -190,18 +212,12 @@ canvas.addEventListener("mousemove", (e) => {
     player.x = Math.max(0, Math.min(canvas.width - player.width, mx - player.width / 2));
     player.y = Math.max(40, Math.min(canvas.height - player.height, my - player.height / 2));
 });
-
 canvas.addEventListener("mousedown", (e) => {
     if (e.button === 0 && gameRunning) shoot();
 });
 
 function isColliding(a, b) {
-    return (
-        a.x < b.x + b.width &&
-        a.x + a.width > b.x &&
-        a.y < b.y + b.height &&
-        a.y + a.height > b.y
-    );
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
 function update(now) {
@@ -216,7 +232,14 @@ function update(now) {
     player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
     player.y = Math.max(40, Math.min(canvas.height - player.height, player.y));
 
-    // Câu 3.2: Năng lượng giảm dần theo từng giây, hết nhiên liệu -> thua cuộc
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
     if (now - lastEnergyTick >= 1000) {
         energy -= 4;
         lastEnergyTick = now;
@@ -229,11 +252,8 @@ function update(now) {
         updateHUD();
     }
 
-    if (frameCount % 180 === 0) {
-        spawnStar();
-    }
+    if (frameCount % 180 === 0) spawnStar();
 
-    // Câu 3.5: Đạn bắn tiêu diệt chướng ngại vật
     for (let i = bullets.length - 1; i >= 0; i--) {
         const b = bullets[i];
         b.y -= b.vy;
@@ -244,6 +264,7 @@ function update(now) {
 
         for (let j = enemies.length - 1; j >= 0; j--) {
             if (isColliding(b, enemies[j])) {
+                spawnBurst(enemies[j].x + 20, enemies[j].y + 20);
                 enemies.splice(j, 1);
                 bullets.splice(i, 1);
                 score += 10;
@@ -253,17 +274,12 @@ function update(now) {
         }
     }
 
-    // Cập nhật 2 loại chướng ngại vật
     for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
         en.x += en.vx;
         en.y += en.vy;
+        if (en.x < 5 || en.x + en.width > canvas.width - 5) en.vx = -en.vx;
 
-        if (en.x < 5 || en.x + en.width > canvas.width - 5) {
-            en.vx = -en.vx;
-        }
-
-        // Câu 3.6: Chạm chướng ngại vật -> mất 1 lượt chơi, hết 3 lượt -> thua cuộc
         if (isColliding(player, en)) {
             enemies.splice(i, 1);
             lives--;
@@ -274,19 +290,14 @@ function update(now) {
             }
             continue;
         }
-
-        if (en.y > canvas.height + 20) {
-            enemies.splice(i, 1);
-        }
+        if (en.y > canvas.height + 20) enemies.splice(i, 1);
     }
 
-    // Câu 3.2: Sau khi máy bay né tránh hết 1 lượt chướng ngại vật -> tạo nhiên liệu & đợt mới
     if (enemies.length === 0) {
         spawnFuel();
         spawnEnemyWave();
     }
 
-    // Câu 3.6: Chạm nhiên liệu -> năng lượng tăng lên
     for (let i = fuels.length - 1; i >= 0; i--) {
         const f = fuels[i];
         f.y += f.vy;
@@ -299,7 +310,6 @@ function update(now) {
         if (f.y > canvas.height + 20) fuels.splice(i, 1);
     }
 
-    // Câu 3.6: Chạm ngôi sao -> điểm thưởng tăng
     for (let i = stars.length - 1; i >= 0; i--) {
         const s = stars[i];
         s.x += s.vx;
@@ -319,56 +329,55 @@ function update(now) {
 function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Nền vũ trụ
-    if (bgImg.complete && bgImg.naturalWidth > 0) {
-        const pattern = ctx.createPattern(bgImg, "repeat");
-        ctx.fillStyle = pattern;
+    if (THEME.gridBg) {
+        ctx.fillStyle = "#030712";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 35) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+            ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 35) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+    } else if (THEME.bgSrc && bgImg.complete && bgImg.naturalWidth > 0) {
+        if (THEME.bgRepeat) {
+            const pattern = ctx.createPattern(bgImg, "repeat");
+            ctx.fillStyle = pattern;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else {
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+        }
     }
 
-    // Vẽ đạn xanh lá giống Hình 1 & 2
-    ctx.fillStyle = "#22c55e";
-    for (const b of bullets) {
-        ctx.fillRect(b.x, b.y, b.width, b.height);
+    ctx.fillStyle = THEME.bulletColor;
+    for (const b of bullets) ctx.fillRect(b.x, b.y, b.width, b.height);
+
+    for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
     }
 
-    // Vẽ nhiên liệu
     for (const f of fuels) {
-        if (fuelImg.complete && fuelImg.naturalWidth > 0) {
-            ctx.drawImage(fuelImg, f.x, f.y, f.width, f.height);
-        } else {
-            ctx.fillStyle = "#22c55e";
-            ctx.fillRect(f.x, f.y, f.width, f.height);
-        }
+        if (fuelImg.complete && fuelImg.naturalWidth > 0) ctx.drawImage(fuelImg, f.x, f.y, f.width, f.height);
     }
-
-    // Vẽ ngôi sao
     for (const s of stars) {
-        if (starImg.complete && starImg.naturalWidth > 0) {
-            ctx.drawImage(starImg, s.x, s.y, s.width, s.height);
-        } else {
-            ctx.fillStyle = "#facc15";
-            ctx.fillRect(s.x, s.y, s.width, s.height);
-        }
+        if (starImg.complete && starImg.naturalWidth > 0) ctx.drawImage(starImg, s.x, s.y, s.width, s.height);
     }
 
-    // Vẽ 2 loại chướng ngại vật
     for (const en of enemies) {
         const img = en.type === 1 ? enemy1Img : enemy2Img;
-        if (img.complete && img.naturalWidth > 0) {
-            ctx.drawImage(img, en.x, en.y, en.width, en.height);
-        } else {
-            ctx.fillStyle = en.type === 1 ? "#4ade80" : "#a3e635";
-            ctx.fillRect(en.x, en.y, en.width, en.height);
-        }
+        if (img.complete && img.naturalWidth > 0) ctx.drawImage(img, en.x, en.y, en.width, en.height);
     }
 
-    // Vẽ máy bay
     if (playerImg.complete && playerImg.naturalWidth > 0) {
         ctx.drawImage(playerImg, player.x, player.y, player.width, player.height);
-    } else {
-        ctx.fillStyle = "#e2e8f0";
-        ctx.fillRect(player.x, player.y, player.width, player.height);
     }
 }
 

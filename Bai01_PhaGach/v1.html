@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phá Gạch - Bản 1: Classic Sky (Chuẩn Đề Gốc)</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #65b32e; }
+        .start-screen { background-color: #355300; }
+        .start-box { border-color: #ffffff; }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen" class="start-screen">
+            <div class="start-box">
+                <h1>Game Phá Gạch</h1>
+                <p>Bản 1: Classic Sky (Chuẩn Đề Gốc)<br>Click chuột trái để chơi</p>
+                <button id="btnStart" type="button">Bắt đầu chơi</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="560"></canvas>
+        <div id="endScreen" class="end-screen hidden">
+            <div class="end-box">
+                <h2 id="endTitle">Bạn Đã Thua!</h2>
+                <p id="endStats">Điểm của bạn: 0</p>
+                <button id="btnRestart" type="button">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+    <script>window.GAME_THEME = {"id": "classic", "bgSrc": "../images/background.jpg", "brickStyle": "classic", "rowColors": ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"], "paddleColor": "#000000", "ballColor": "#15803d", "ballStroke": "#bbf7d0", "particles": false};</script>
+    <script src="game.js"></script>
+</body>
+</html>

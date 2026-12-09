@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlappyBird - Bản 2: Sunset Hoàng Hôn</title>
+    <link rel="stylesheet" href="style.css">
+    <style>.enter-banner { background-color: #ea580c; }</style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="score-label">Điểm : <span id="scoreValue">0</span></div>
+        <div id="overlayScreen" class="overlay-screen">
+            <div id="statusText" class="status-text hidden">Bạn Đã Thua!</div>
+            <div class="enter-banner">Press Enter To Restart</div>
+            <div class="hint-text">Bản 2: Sunset Hoàng Hôn | Nhấn Enter để bắt đầu — Space / Click / ↑ để bay</div>
+        </div>
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+    </div>
+    <script>window.GAME_THEME = {"id": "sunset", "skyGradient": ["#7c2d12", "#f97316"], "bgSrc": "../images/background.png", "birdSrc": "../images/flappybird.png", "pipeColor": "#92400e", "pipeBorder": "#451a03", "sunColor": "rgba(253, 224, 71, 0.85)"};</script>
+    <script src="game.js"></script>
+</body>
+</html>

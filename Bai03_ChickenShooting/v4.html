@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChickenShooting - Bản 4: Neon Galaxy</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .modal-box { border-color: #ec4899; }
+        .modal-box button { background: #ec4899; }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen" class="overlay-screen">
+            <div class="modal-box">
+                <h1>ChickenShooting</h1>
+                <p><strong>Bản 4: Neon Galaxy</strong><br>Điều khiển bằng Chuột / Phím mũi tên.<br>Nhấn <strong>Space</strong> hoặc <strong>Click chuột</strong> để bắn!</p>
+                <button id="btnStart" type="button">Bắt đầu chơi</button>
+            </div>
+        </div>
+        <div id="endScreen" class="overlay-screen hidden">
+            <div class="modal-box">
+                <h2 id="endTitle">Bạn Đã Thua!</h2>
+                <p id="endReason">Hết năng lượng hoặc va chạm với gà!</p>
+                <p id="endScore">Điểm: 0</p>
+                <button id="btnRestart" type="button">Chơi lại</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="760" height="600"></canvas>
+    </div>
+    <script>window.GAME_THEME = {"id": "neon", "bgSrc": null, "bgColor": "#090d16", "planeSrc": "../images/fighter.png", "planeW": 52, "planeH": 52, "chickenSrcs": ["../images/CI4_SuperChick.webp"], "bulletColor": "#ec4899", "doubleBullet": true, "particles": true};</script>
+    <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlappyBird - Bản 4: Space Bird Vũ Trụ</title>
+    <link rel="stylesheet" href="style.css">
+    <style>.enter-banner { background-color: #7c3aed; }</style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="score-label">Điểm : <span id="scoreValue">0</span></div>
+        <div id="overlayScreen" class="overlay-screen">
+            <div id="statusText" class="status-text hidden">Bạn Đã Thua!</div>
+            <div class="enter-banner">Press Enter To Restart</div>
+            <div class="hint-text">Bản 4: Space Bird Vũ Trụ | Nhấn Enter để bắt đầu — Space / Click / ↑ để bay</div>
+        </div>
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+    </div>
+    <script>window.GAME_THEME = {"id": "space", "skyGradient": ["#000000", "#1e1b4b"], "bgSrc": "../images/images.jpg", "bgFull": true, "birdSrc": "../images/flappybird.png", "pipeColor": "#a855f7", "pipeBorder": "#f3e8ff", "pipeGlow": "#a855f7"};</script>
+    <script src="game.js"></script>
+</body>
+</html>

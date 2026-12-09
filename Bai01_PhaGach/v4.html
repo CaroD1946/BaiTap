@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phá Gạch - Bản 4: Pastel Cute</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #fdf2f8; }
+        .start-screen { background-color: #9d174d; }
+        .start-box { border-color: #fbcfe8; }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen" class="start-screen">
+            <div class="start-box">
+                <h1>Game Phá Gạch</h1>
+                <p>Bản 4: Pastel Cute<br>Click chuột trái để chơi</p>
+                <button id="btnStart" type="button">Bắt đầu chơi</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="560"></canvas>
+        <div id="endScreen" class="end-screen hidden">
+            <div class="end-box">
+                <h2 id="endTitle">Bạn Đã Thua!</h2>
+                <p id="endStats">Điểm của bạn: 0</p>
+                <button id="btnRestart" type="button">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+    <script>window.GAME_THEME = {"id": "pastel", "bgSrc": null, "bgGradient": ["#fce7f3", "#e0f2fe"], "brickStyle": "rounded", "rowColors": ["#fda4af", "#fdba74", "#fde047", "#86efac", "#93c5fd", "#c4b5fd", "#f9a8d4"], "paddleColor": "#be185d", "ballColor": "#10b981", "ballStroke": "#ffffff", "hudBg": "rgba(190, 24, 93, 0.75)", "hudText": "#ffffff", "particles": true};</script>
+    <script src="game.js"></script>
+</body>
+</html>

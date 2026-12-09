@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phá Gạch - Bản 5: Space Galaxy</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #030712; }
+        .start-screen { background-color: #111827; }
+        .start-box { border-color: #a855f7; }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div id="startScreen" class="start-screen">
+            <div class="start-box">
+                <h1>Game Phá Gạch</h1>
+                <p>Bản 5: Space Galaxy<br>Click chuột trái để chơi</p>
+                <button id="btnStart" type="button">Bắt đầu chơi</button>
+            </div>
+        </div>
+        <canvas id="gameCanvas" width="800" height="560"></canvas>
+        <div id="endScreen" class="end-screen hidden">
+            <div class="end-box">
+                <h2 id="endTitle">Bạn Đã Thua!</h2>
+                <p id="endStats">Điểm của bạn: 0</p>
+                <button id="btnRestart" type="button">Chơi lại</button>
+            </div>
+        </div>
+    </div>
+    <script>window.GAME_THEME = {"id": "galaxy", "bgSrc": "../images/images.jpg", "bgOverlay": "rgba(15, 23, 42, 0.35)", "brickStyle": "rounded", "rowColors": ["#f43f5e", "#fb923c", "#facc15", "#34d399", "#38bdf8", "#a78bfa", "#e879f9"], "paddleColor": "#e2e8f0", "paddleGlow": "#a855f7", "ballColor": "#22c55e", "ballStroke": "#ffffff", "ballGlow": "#22c55e", "hudBg": "rgba(30, 27, 75, 0.8)", "hudText": "#e9d5ff", "particles": true};</script>
+    <script src="game.js"></script>
+</body>
+</html>

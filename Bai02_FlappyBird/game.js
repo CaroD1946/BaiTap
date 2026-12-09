@@ -5,25 +5,39 @@ const scoreEl = document.getElementById("scoreValue");
 const overlayScreen = document.getElementById("overlayScreen");
 const statusText = document.getElementById("statusText");
 
-// Tài nguyên hình ảnh từ thư mục images/
+const THEME = Object.assign(
+    {
+        id: "classic",
+        skyGradient: ["#0099cc", "#0099cc"],
+        bgSrc: "../images/background.png",
+        bgFull: false,
+        birdSrc: "../images/chim.png",
+        pipeSrc: "../images/pipes.png",
+        pipeColor: null,
+        pipeBorder: null,
+        stars: false,
+        sunColor: null,
+    },
+    window.GAME_THEME || {}
+);
+
 const bgImg = new Image();
-bgImg.src = "../images/background.png";
+if (THEME.bgSrc) bgImg.src = THEME.bgSrc;
 
 const birdImg = new Image();
-birdImg.src = "../images/chim.png";
+birdImg.src = THEME.birdSrc;
 
 const pipeImg = new Image();
-pipeImg.src = "../images/pipes.png";
+if (THEME.pipeSrc) pipeImg.src = THEME.pipeSrc;
 
 let gameRunning = false;
 let animId = null;
 let score = 0;
 let frameCount = 0;
 
-// Câu 3.4: Tốc độ bay của chim & tốc độ cuộn (tăng khi đạt 10 điểm thưởng)
 let basePipeSpeed = 3.2;
 let pipeSpeed = basePipeSpeed;
-let spawnInterval = 115; // Giảm dần để chướng ngại vật xuất hiện nhanh hơn (Câu 3.2)
+let spawnInterval = 115;
 
 const bird = {
     x: 240,
@@ -36,10 +50,15 @@ const bird = {
     speedBoosted: false,
 };
 
-// Câu 3.1: Danh sách 2 - 5 chướng ngại vật phía trên và phía dưới
 let pipes = [];
 const PIPE_WIDTH = 72;
 const PIPE_GAP = 165;
+
+const bgStars = Array.from({ length: 45 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * (canvas.height * 0.65),
+    r: 1 + Math.random() * 2,
+}));
 
 function spawnPipe(offsetX = 0) {
     const minTop = 65;
@@ -51,7 +70,6 @@ function spawnPipe(offsetX = 0) {
         baseTopHeight,
         topHeight: baseTopHeight,
         passed: false,
-        // Câu 3.3: Thông số thụt lên thụt xuống
         bobPhase: Math.random() * Math.PI * 2,
         bobSpeed: 0.04 + Math.random() * 0.03,
         bobAmp: 28 + Math.random() * 22,
@@ -60,11 +78,7 @@ function spawnPipe(offsetX = 0) {
 
 function initInitialPipes() {
     pipes = [];
-    // Tạo sẵn 3 cặp ống (nằm trong khoảng 2 - 5 chướng ngại vật)
-    const initialCount = 3;
-    for (let i = 0; i < initialCount; i++) {
-        spawnPipe(i * 290);
-    }
+    for (let i = 0; i < 3; i++) spawnPipe(i * 290);
 }
 
 function resetAndStart() {
@@ -104,42 +118,32 @@ function flap() {
     bird.vy = bird.jumpPower;
 }
 
-// Câu 1: Nhấn Enter để bắt đầu / chơi lại; Câu 3.5: Space / ArrowUp / Click để bay né
 window.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
-        if (!gameRunning) {
-            resetAndStart();
-        }
+        if (!gameRunning) resetAndStart();
     } else if (e.code === "Space" || e.key === "ArrowUp") {
         e.preventDefault();
         flap();
     }
 });
 
-canvas.addEventListener("mousedown", () => {
-    flap();
-});
+canvas.addEventListener("mousedown", flap);
 
 function update() {
     frameCount++;
-
-    // Cập nhật vị trí chim
     bird.vy += bird.gravity;
     bird.y += bird.vy;
 
-    // Câu 3.2: Tăng tốc độ xuất hiện & tốc độ di chuyển của chướng ngại vật theo thời gian
     if (frameCount % 240 === 0) {
         pipeSpeed = Math.min(7.0, pipeSpeed + 0.25);
         spawnInterval = Math.max(62, spawnInterval - 6);
     }
 
-    // Tạo thêm ống giữ số lượng từ 2 - 5 cặp chướng ngại vật trên màn hình
     const lastPipe = pipes[pipes.length - 1];
     if (pipes.length < 5 && (!lastPipe || canvas.width - lastPipe.x >= spawnInterval * 2.3)) {
         spawnPipe(0);
     }
 
-    // Câu 3.4: Khi đạt 10 điểm thưởng -> tăng tốc độ bay của chim
     if (score >= 10 && !bird.speedBoosted) {
         bird.speedBoosted = true;
         pipeSpeed += 1.2;
@@ -151,21 +155,17 @@ function update() {
         const p = pipes[i];
         p.x -= pipeSpeed;
 
-        // Câu 3.3: Chướng ngại vật thụt lên thụt xuống
         p.bobPhase += p.bobSpeed;
         const offset = Math.sin(p.bobPhase) * p.bobAmp;
         p.topHeight = Math.max(45, Math.min(canvas.height - PIPE_GAP - 55, p.baseTopHeight + offset));
-
         const bottomY = p.topHeight + PIPE_GAP;
 
-        // Tính điểm khi chim bay qua ống
         if (!p.passed && p.x + PIPE_WIDTH < bird.x) {
             p.passed = true;
             score++;
             scoreEl.textContent = score;
         }
 
-        // Câu 3.6: Va chạm giữa chim và ống trên / ống dưới
         const hitBoxPad = 6;
         const bx1 = bird.x + hitBoxPad;
         const bx2 = bird.x + bird.width - hitBoxPad;
@@ -179,25 +179,46 @@ function update() {
             }
         }
 
-        if (p.x + PIPE_WIDTH < -20) {
-            pipes.splice(i, 1);
-        }
+        if (p.x + PIPE_WIDTH < -20) pipes.splice(i, 1);
     }
 
-    // Va chạm trần hoặc rơi xuống đất
     if (bird.y < 0 || bird.y + bird.height > canvas.height) {
         gameOver();
     }
 }
 
 function drawBackground() {
-    ctx.fillStyle = "#0099cc";
+    const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    g.addColorStop(0, THEME.skyGradient[0]);
+    g.addColorStop(1, THEME.skyGradient[1]);
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    if (bgImg.complete && bgImg.naturalWidth > 0) {
-        // Vẽ dải nền thành phố + mây ở nửa dưới giống Hình 1 & 2
-        const bgHeight = 320;
-        ctx.drawImage(bgImg, 0, canvas.height - bgHeight, canvas.width, bgHeight);
+    if (THEME.stars) {
+        ctx.fillStyle = "#ffffff";
+        for (const st of bgStars) {
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    if (THEME.sunColor) {
+        ctx.save();
+        ctx.fillStyle = THEME.sunColor;
+        ctx.beginPath();
+        ctx.arc(730, 110, 48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    if (THEME.bgSrc && bgImg.complete && bgImg.naturalWidth > 0) {
+        if (THEME.bgFull) {
+            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+        } else {
+            const bgHeight = 320;
+            ctx.drawImage(bgImg, 0, canvas.height - bgHeight, canvas.width, bgHeight);
+        }
     }
 }
 
@@ -206,20 +227,32 @@ function drawPipes() {
         const bottomY = p.topHeight + PIPE_GAP;
         const bottomHeight = canvas.height - bottomY;
 
-        if (pipeImg.complete && pipeImg.naturalWidth > 0) {
-            // Ống trên (lật dọc)
+        if (!THEME.pipeColor && THEME.pipeSrc && pipeImg.complete && pipeImg.naturalWidth > 0) {
             ctx.save();
             ctx.translate(p.x + PIPE_WIDTH / 2, p.topHeight);
             ctx.scale(1, -1);
             ctx.drawImage(pipeImg, -PIPE_WIDTH / 2, 0, PIPE_WIDTH, p.topHeight);
             ctx.restore();
-
-            // Ống dưới
             ctx.drawImage(pipeImg, p.x, bottomY, PIPE_WIDTH, bottomHeight);
         } else {
-            ctx.fillStyle = "#16a34a";
+            ctx.save();
+            ctx.fillStyle = THEME.pipeColor || "#16a34a";
+            ctx.strokeStyle = THEME.pipeBorder || "#14532d";
+            ctx.lineWidth = 3;
+            if (THEME.pipeGlow) {
+                ctx.shadowColor = THEME.pipeGlow;
+                ctx.shadowBlur = 12;
+            }
             ctx.fillRect(p.x, 0, PIPE_WIDTH, p.topHeight);
+            ctx.strokeRect(p.x, 0, PIPE_WIDTH, p.topHeight);
+            ctx.fillRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
+            ctx.strokeRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
+
             ctx.fillRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
+            ctx.strokeRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
+            ctx.fillRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
+            ctx.strokeRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
+            ctx.restore();
         }
     }
 }
@@ -252,7 +285,6 @@ function loop() {
     animId = requestAnimationFrame(loop);
 }
 
-// Vẽ sẵn màn hình nền ban đầu (Hình 1)
 bgImg.onload = () => {
     if (!gameRunning) drawBackground();
 };
