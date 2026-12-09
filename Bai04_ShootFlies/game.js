@@ -13,7 +13,7 @@ const energyValueEl = document.getElementById("energyValue");
 const THEME = Object.assign(
     {
         id: "classic",
-        bgSrc: "../images/images.jpg",
+        bgSrc: "../images/nen.webp",
         bgRepeat: true,
         gridBg: false,
         playerSrc: "../images/may01.psd.png",
