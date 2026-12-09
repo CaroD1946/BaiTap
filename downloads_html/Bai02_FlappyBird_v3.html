@@ -149,19 +149,20 @@ let animId = null;
 let score = 0;
 let frameCount = 0;
 let gameOverAt = 0;
+let lastFrameTime = 0;
 
-let basePipeSpeed = 3.2;
+let basePipeSpeed = 2.6;
 let pipeSpeed = basePipeSpeed;
-let spawnInterval = 115;
+let spawnInterval = 125;
 
 const bird = {
     x: 240,
-    y: 200,
+    y: 220,
     width: 54,
     height: 38,
     vy: 0,
-    gravity: 0.38,
-    jumpPower: -7.5,
+    gravity: 0.24,
+    jumpPower: -6.2,
     speedBoosted: false,
 };
 
@@ -201,13 +202,13 @@ function resetAndStart() {
     frameCount = 0;
     scoreEl.textContent = score;
     pipeSpeed = basePipeSpeed;
-    spawnInterval = 115;
+    spawnInterval = 125;
 
     bird.x = 240;
-    bird.y = 200;
-    bird.vy = 0;
-    bird.gravity = 0.38;
-    bird.jumpPower = -7.5;
+    bird.y = 220;
+    bird.vy = -5.0; // Nhảy nhẹ lúc bắt đầu để không rớt thẳng xuống đất ngay
+    bird.gravity = 0.24;
+    bird.jumpPower = -6.2;
     bird.speedBoosted = false;
 
     initInitialPipes();
@@ -215,9 +216,10 @@ function resetAndStart() {
     statusText.classList.add("hidden");
     overlayScreen.classList.add("hidden");
     gameRunning = true;
+    lastFrameTime = performance.now();
 
     if (animId) cancelAnimationFrame(animId);
-    loop();
+    animId = requestAnimationFrame(loop);
 }
 
 function gameOver() {
@@ -263,14 +265,18 @@ canvas.addEventListener("mousedown", () => {
     }
 });
 
-function update() {
+function update(dt) {
     frameCount++;
-    bird.vy += bird.gravity;
-    bird.y += bird.vy;
+    bird.vy += bird.gravity * dt;
+    bird.y += bird.vy * dt;
+    if (bird.y < 0) {
+        bird.y = 0;
+        bird.vy = 0;
+    }
 
     if (frameCount % 240 === 0) {
-        pipeSpeed = Math.min(7.0, pipeSpeed + 0.25);
-        spawnInterval = Math.max(62, spawnInterval - 6);
+        pipeSpeed = Math.min(6.0, pipeSpeed + 0.2);
+        spawnInterval = Math.max(70, spawnInterval - 5);
     }
 
     const lastPipe = pipes[pipes.length - 1];
@@ -280,16 +286,16 @@ function update() {
 
     if (score >= 10 && !bird.speedBoosted) {
         bird.speedBoosted = true;
-        pipeSpeed += 1.2;
-        bird.gravity = 0.44;
-        bird.jumpPower = -8.2;
+        pipeSpeed += 1.0;
+        bird.gravity = 0.29;
+        bird.jumpPower = -6.8;
     }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
         const p = pipes[i];
-        p.x -= pipeSpeed;
+        p.x -= pipeSpeed * dt;
 
-        p.bobPhase += p.bobSpeed;
+        p.bobPhase += p.bobSpeed * dt;
         const offset = Math.sin(p.bobPhase) * p.bobAmp;
         p.topHeight = Math.max(45, Math.min(canvas.height - PIPE_GAP - 55, p.baseTopHeight + offset));
         const bottomY = p.topHeight + PIPE_GAP;
@@ -316,7 +322,7 @@ function update() {
         if (p.x + PIPE_WIDTH < -20) pipes.splice(i, 1);
     }
 
-    if (bird.y < 0 || bird.y + bird.height > canvas.height) {
+    if (bird.y + bird.height > canvas.height) {
         gameOver();
     }
 }
@@ -411,9 +417,11 @@ function draw() {
     drawBird();
 }
 
-function loop() {
+function loop(now = performance.now()) {
     if (!gameRunning) return;
-    update();
+    const dt = Math.min(2.0, Math.max(0.2, (now - lastFrameTime) / 16.667));
+    lastFrameTime = now;
+    update(dt);
     if (!gameRunning) return;
     draw();
     animId = requestAnimationFrame(loop);
