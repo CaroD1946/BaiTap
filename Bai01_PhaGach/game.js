@@ -230,12 +230,15 @@ function update() {
                         localStorage.setItem("pha_gach_high_score", highScore);
                     }
 
-                    // Câu 3.4: Từ hàng thứ 2 trở lên, mỗi tầng chỉ spawn thêm 2 quả banh đúng 1 lần (tổng tối đa <= 28)
-                    if (r <= BRICK_ROWS - 2 && rowSpawnCount[r] < 1 && totalBallsCreated + 2 <= MAX_TOTAL_BALLS) {
-                        balls.push(createBall(b.x, b.y, -Math.abs(b.dx) - 0.8, 3.8));
-                        balls.push(createBall(b.x, b.y, Math.abs(b.dx) + 0.8, 3.8));
-                        rowSpawnCount[r]++;
-                        totalBallsCreated += 2;
+                    // Câu 3.4: Tầng 1 không spawn, tầng 2 spawn 2 quả, tầng 3 spawn 3 quả... đến tầng 6 (6 quả) thì hết
+                    const floor = BRICK_ROWS - r;
+                    if (floor >= 2 && floor <= 6 && rowSpawnCount[r] < 1 && totalBallsCreated + floor <= MAX_TOTAL_BALLS) {
+                        for (let k = 0; k < floor; k++) {
+                            const spreadDx = (k - (floor - 1) / 2) * 1.25;
+                            balls.push(createBall(b.x, b.y, spreadDx || 1.2, 3.6 + (k % 2) * 0.4));
+                        }
+                        rowSpawnCount[r] = 1;
+                        totalBallsCreated += floor;
                     }
                     break;
                 }
