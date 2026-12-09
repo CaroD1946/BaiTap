@@ -50,7 +50,9 @@ const paddle = {
 const keys = { left: false, right: false };
 let balls = [];
 const BALL_RADIUS = 9;
-const MAX_BALLS = 6;
+const MAX_TOTAL_BALLS = 28;
+let totalBallsCreated = 1;
+let rowSpawnCount = [];
 
 function createBall(x, y, dx, dy) {
     return { x, y, radius: BALL_RADIUS, dx, dy };
@@ -68,6 +70,7 @@ let bricks = [];
 
 function initBricks() {
     bricks = [];
+    rowSpawnCount = Array(BRICK_ROWS).fill(0);
     for (let r = 0; r < BRICK_ROWS; r++) {
         bricks[r] = [];
         for (let c = 0; c < BRICK_COLS; c++) {
@@ -108,6 +111,7 @@ function resetBallOnPaddle() {
 function startGame() {
     score = 0;
     lives = 3;
+    totalBallsCreated = 1;
     particles = [];
     initBricks();
     resetBallOnPaddle();
@@ -226,9 +230,12 @@ function update() {
                         localStorage.setItem("pha_gach_high_score", highScore);
                     }
 
-                    if (r <= BRICK_ROWS - 2 && balls.length + 2 <= MAX_BALLS) {
+                    // Câu 3.4: Từ hàng thứ 2 trở lên sinh thêm 2 quả banh, tổng toàn màn tối đa 28 viên bi
+                    if (r <= BRICK_ROWS - 2 && rowSpawnCount[r] < 3 && totalBallsCreated + 2 <= MAX_TOTAL_BALLS) {
                         balls.push(createBall(b.x, b.y, -Math.abs(b.dx) - 0.8, 3.8));
                         balls.push(createBall(b.x, b.y, Math.abs(b.dx) + 0.8, 3.8));
+                        rowSpawnCount[r]++;
+                        totalBallsCreated += 2;
                     }
                     break;
                 }
