@@ -96,7 +96,6 @@ body {
     width: 100%;
     height: 100%;
 }
-
 </style>
     <style>.enter-banner { background-color: #2ea4df; }</style>
 </head>
@@ -112,330 +111,119 @@ body {
     </div>
     <script>window.GAME_THEME = {"id": "classic", "skyGradient": ["#0099cc", "#0099cc"], "bgSrc": "../images/background.png", "birdSrc": "../images/chim.png", "pipeSrc": "../images/pipes.png"};</script>
     <script>
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("scoreValue"), overlay = document.getElementById("overlayScreen"), statusText = document.getElementById("statusText");
 
-const scoreEl = document.getElementById("scoreValue");
-const overlayScreen = document.getElementById("overlayScreen");
-const statusText = document.getElementById("statusText");
+const T = Object.assign({
+    skyGradient: ["#0099cc", "#0099cc"], bgSrc: "../images/background.png", bgFull: false,
+    birdSrc: "../images/chim.png", pipeSrc: "../images/pipes.png", pipeColor: null, pipeBorder: null, stars: false, sunColor: null,
+}, window.GAME_THEME || {});
 
-const THEME = Object.assign(
-    {
-        id: "classic",
-        skyGradient: ["#0099cc", "#0099cc"],
-        bgSrc: "../images/background.png",
-        bgFull: false,
-        birdSrc: "../images/chim.png",
-        pipeSrc: "../images/pipes.png",
-        pipeColor: null,
-        pipeBorder: null,
-        stars: false,
-        sunColor: null,
-    },
-    window.GAME_THEME || {}
-);
+const bgImg = new Image(); if (T.bgSrc) bgImg.src = T.bgSrc;
+const birdImg = new Image(); birdImg.src = T.birdSrc;
+const pipeImg = new Image(); if (T.pipeSrc) pipeImg.src = T.pipeSrc;
 
-const bgImg = new Image();
-if (THEME.bgSrc) bgImg.src = THEME.bgSrc;
+let running = false, animId = null, score = 0, frames = 0, overAt = 0, lastTime = 0, pipeSpeed = 2.6, spawnInt = 125, pipes = [];
+const bird = { x: 240, y: 220, w: 54, h: 38, vy: 0, g: 0.26, jump: -4.8, boosted: false };
+const PW = 72, GAP = 165;
+const stars = Array.from({ length: 45 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height * 0.65, r: 1 + Math.random() * 2 }));
 
-const birdImg = new Image();
-birdImg.src = THEME.birdSrc;
-
-const pipeImg = new Image();
-if (THEME.pipeSrc) pipeImg.src = THEME.pipeSrc;
-
-let gameRunning = false;
-let animId = null;
-let score = 0;
-let frameCount = 0;
-let gameOverAt = 0;
-let lastFrameTime = 0;
-
-let basePipeSpeed = 2.6;
-let pipeSpeed = basePipeSpeed;
-let spawnInterval = 125;
-
-const bird = {
-    x: 240,
-    y: 220,
-    width: 54,
-    height: 38,
-    vy: 0,
-    gravity: 0.26,
-    jumpPower: -4.8,
-    speedBoosted: false,
-};
-
-let pipes = [];
-const PIPE_WIDTH = 72;
-const PIPE_GAP = 165;
-
-const bgStars = Array.from({ length: 45 }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * (canvas.height * 0.65),
-    r: 1 + Math.random() * 2,
-}));
-
-function spawnPipe(offsetX = 0) {
-    const minTop = 65;
-    const maxTop = canvas.height - PIPE_GAP - 95;
-    const baseTopHeight = minTop + Math.random() * (maxTop - minTop);
-
-    pipes.push({
-        x: canvas.width + offsetX,
-        baseTopHeight,
-        topHeight: baseTopHeight,
-        passed: false,
-        bobPhase: Math.random() * Math.PI * 2,
-        bobSpeed: 0.04 + Math.random() * 0.03,
-        bobAmp: 28 + Math.random() * 22,
-    });
-}
-
-function initInitialPipes() {
-    pipes = [];
-    for (let i = 0; i < 3; i++) spawnPipe(i * 290);
+function spawnPipe(ox = 0) {
+    const base = 65 + Math.random() * (canvas.height - GAP - 160);
+    pipes.push({ x: canvas.width + ox, base, top: base, passed: false, phase: Math.random() * 6.28, bSpeed: 0.04 + Math.random() * 0.03, amp: 28 + Math.random() * 22 });
 }
 
 function resetAndStart() {
-    score = 0;
-    frameCount = 0;
-    scoreEl.textContent = score;
-    pipeSpeed = basePipeSpeed;
-    spawnInterval = 125;
-
-    bird.x = 240;
-    bird.y = 220;
-    bird.vy = -3.8; // Nhảy nhẹ lúc bắt đầu để không rớt thẳng xuống đất ngay
-    bird.gravity = 0.26;
-    bird.jumpPower = -4.8;
-    bird.speedBoosted = false;
-
-    initInitialPipes();
-
-    statusText.classList.add("hidden");
-    overlayScreen.classList.add("hidden");
-    gameRunning = true;
-    lastFrameTime = performance.now();
-
+    score = 0; frames = 0; scoreEl.textContent = 0; pipeSpeed = 2.6; spawnInt = 125;
+    Object.assign(bird, { x: 240, y: 220, vy: -3.8, g: 0.26, jump: -4.8, boosted: false });
+    pipes = []; for (let i = 0; i < 3; i++) spawnPipe(i * 290);
+    statusText.classList.add("hidden"); overlay.classList.add("hidden");
+    running = true; lastTime = performance.now();
     if (animId) cancelAnimationFrame(animId);
     animId = requestAnimationFrame(loop);
 }
 
 function gameOver() {
-    gameRunning = false;
-    gameOverAt = performance.now();
-    cancelAnimationFrame(animId);
+    running = false; overAt = performance.now(); cancelAnimationFrame(animId);
     statusText.textContent = `Bạn Đã Thua! Điểm: ${score}`;
-    statusText.classList.remove("hidden");
-    overlayScreen.classList.remove("hidden");
+    statusText.classList.remove("hidden"); overlay.classList.remove("hidden");
 }
 
-function flap() {
-    if (!gameRunning) return;
-    bird.vy = bird.jumpPower;
-}
+const flap = () => { if (running) bird.vy = bird.jump; };
+const banner = document.querySelector(".enter-banner");
+if (banner) banner.onclick = () => { if (!running) resetAndStart(); };
 
-const enterBanner = document.querySelector(".enter-banner");
-if (enterBanner) {
-    enterBanner.addEventListener("click", () => {
-        if (!gameRunning) resetAndStart();
-    });
-}
-
-window.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter") {
-        e.preventDefault();
-        if (!gameRunning) resetAndStart();
-    } else if (e.code === "Space" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (!gameRunning && performance.now() - gameOverAt > 400) {
-            resetAndStart();
-        } else {
-            flap();
-        }
-    }
-});
-
-canvas.addEventListener("mousedown", () => {
-    if (!gameRunning && performance.now() - gameOverAt > 400) {
-        resetAndStart();
-    } else {
-        flap();
-    }
-});
+onkeydown = (e) => {
+    if (e.key === "Enter" || e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); if (!running) resetAndStart(); }
+    else if (e.code === "Space" || e.key === "ArrowUp") { e.preventDefault(); !running && performance.now() - overAt > 400 ? resetAndStart() : flap(); }
+};
+canvas.onmousedown = () => (!running && performance.now() - overAt > 400 ? resetAndStart() : flap());
 
 function update(dt) {
-    frameCount++;
-    bird.vy += bird.gravity * dt;
-    bird.y += bird.vy * dt;
-    if (bird.y < 0) {
-        bird.y = 0;
-        bird.vy = 0;
-    }
-
-    if (frameCount % 240 === 0) {
-        pipeSpeed = Math.min(6.0, pipeSpeed + 0.2);
-        spawnInterval = Math.max(70, spawnInterval - 5);
-    }
-
-    const lastPipe = pipes[pipes.length - 1];
-    if (pipes.length < 5 && (!lastPipe || canvas.width - lastPipe.x >= spawnInterval * 2.3)) {
-        spawnPipe(0);
-    }
-
-    if (score >= 10 && !bird.speedBoosted) {
-        bird.speedBoosted = true;
-        pipeSpeed += 1.0;
-        bird.gravity = 0.3;
-        bird.jumpPower = -5.2;
-    }
+    frames++;
+    bird.vy += bird.g * dt; bird.y += bird.vy * dt;
+    if (bird.y < 0) { bird.y = 0; bird.vy = 0; }
+    if (frames % 240 === 0) { pipeSpeed = Math.min(6, pipeSpeed + 0.2); spawnInt = Math.max(70, spawnInt - 5); }
+    const last = pipes[pipes.length - 1];
+    if (pipes.length < 5 && (!last || canvas.width - last.x >= spawnInt * 2.3)) spawnPipe();
+    if (score >= 10 && !bird.boosted) { bird.boosted = true; pipeSpeed += 1; bird.g = 0.3; bird.jump = -5.2; }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
         const p = pipes[i];
-        p.x -= pipeSpeed * dt;
-
-        p.bobPhase += p.bobSpeed * dt;
-        const offset = Math.sin(p.bobPhase) * p.bobAmp;
-        p.topHeight = Math.max(45, Math.min(canvas.height - PIPE_GAP - 55, p.baseTopHeight + offset));
-        const bottomY = p.topHeight + PIPE_GAP;
-
-        if (!p.passed && p.x + PIPE_WIDTH < bird.x) {
-            p.passed = true;
-            score++;
-            scoreEl.textContent = score;
-        }
-
-        const hitBoxPad = 6;
-        const bx1 = bird.x + hitBoxPad;
-        const bx2 = bird.x + bird.width - hitBoxPad;
-        const by1 = bird.y + hitBoxPad;
-        const by2 = bird.y + bird.height - hitBoxPad;
-
-        if (bx2 > p.x && bx1 < p.x + PIPE_WIDTH) {
-            if (by1 < p.topHeight || by2 > bottomY) {
-                gameOver();
-                return;
-            }
-        }
-
-        if (p.x + PIPE_WIDTH < -20) pipes.splice(i, 1);
+        p.x -= pipeSpeed * dt; p.phase += p.bSpeed * dt;
+        p.top = Math.max(45, Math.min(canvas.height - GAP - 55, p.base + Math.sin(p.phase) * p.amp));
+        const botY = p.top + GAP;
+        if (!p.passed && p.x + PW < bird.x) { p.passed = true; scoreEl.textContent = ++score; }
+        if (bird.x + bird.w - 6 > p.x && bird.x + 6 < p.x + PW && (bird.y + 6 < p.top || bird.y + bird.h - 6 > botY)) return gameOver();
+        if (p.x + PW < -20) pipes.splice(i, 1);
     }
-
-    if (bird.y + bird.height > canvas.height) {
-        gameOver();
-    }
+    if (bird.y + bird.h > canvas.height) gameOver();
 }
 
-function drawBackground() {
+function drawBg() {
     const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    g.addColorStop(0, THEME.skyGradient[0]);
-    g.addColorStop(1, THEME.skyGradient[1]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    if (THEME.stars) {
-        ctx.fillStyle = "#ffffff";
-        for (const st of bgStars) {
-            ctx.beginPath();
-            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    if (THEME.sunColor) {
-        ctx.save();
-        ctx.fillStyle = THEME.sunColor;
-        ctx.beginPath();
-        ctx.arc(730, 110, 48, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-    }
-
-    if (THEME.bgSrc && bgImg.complete && bgImg.naturalWidth > 0) {
-        if (THEME.bgFull) {
-            ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-        } else {
-            const bgHeight = 320;
-            ctx.drawImage(bgImg, 0, canvas.height - bgHeight, canvas.width, bgHeight);
-        }
-    }
-}
-
-function drawPipes() {
-    for (const p of pipes) {
-        const bottomY = p.topHeight + PIPE_GAP;
-        const bottomHeight = canvas.height - bottomY;
-
-        if (!THEME.pipeColor && THEME.pipeSrc && pipeImg.complete && pipeImg.naturalWidth > 0) {
-            ctx.save();
-            ctx.translate(p.x + PIPE_WIDTH / 2, p.topHeight);
-            ctx.scale(1, -1);
-            ctx.drawImage(pipeImg, -PIPE_WIDTH / 2, 0, PIPE_WIDTH, p.topHeight);
-            ctx.restore();
-            ctx.drawImage(pipeImg, p.x, bottomY, PIPE_WIDTH, bottomHeight);
-        } else {
-            ctx.save();
-            ctx.fillStyle = THEME.pipeColor || "#16a34a";
-            ctx.strokeStyle = THEME.pipeBorder || "#14532d";
-            ctx.lineWidth = 3;
-            if (THEME.pipeGlow) {
-                ctx.shadowColor = THEME.pipeGlow;
-                ctx.shadowBlur = 12;
-            }
-            ctx.fillRect(p.x, 0, PIPE_WIDTH, p.topHeight);
-            ctx.strokeRect(p.x, 0, PIPE_WIDTH, p.topHeight);
-            ctx.fillRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
-            ctx.strokeRect(p.x - 4, p.topHeight - 20, PIPE_WIDTH + 8, 20);
-
-            ctx.fillRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
-            ctx.strokeRect(p.x, bottomY, PIPE_WIDTH, bottomHeight);
-            ctx.fillRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
-            ctx.strokeRect(p.x - 4, bottomY, PIPE_WIDTH + 8, 20);
-            ctx.restore();
-        }
-    }
-}
-
-function drawBird() {
-    if (birdImg.complete && birdImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(bird.x + bird.width / 2, bird.y + bird.height / 2);
-        const angle = Math.max(-0.4, Math.min(0.6, bird.vy * 0.06));
-        ctx.rotate(angle);
-        // Ảnh chim.png quay mặt sang trái -> lật ngang để quay đúng hướng bay sang phải
-        if (THEME.birdSrc && THEME.birdSrc.includes("chim.png")) {
-            ctx.scale(-1, 1);
-        }
-        ctx.drawImage(birdImg, -bird.width / 2, -bird.height / 2, bird.width, bird.height);
-        ctx.restore();
-    } else {
-        ctx.fillStyle = "#facc15";
-        ctx.fillRect(bird.x, bird.y, bird.width, bird.height);
-    }
+    g.addColorStop(0, T.skyGradient[0]); g.addColorStop(1, T.skyGradient[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (T.stars) { ctx.fillStyle = "#fff"; for (const s of stars) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); } }
+    if (T.sunColor) { ctx.fillStyle = T.sunColor; ctx.beginPath(); ctx.arc(730, 110, 48, 0, Math.PI * 2); ctx.fill(); }
+    if (T.bgSrc && bgImg.complete && bgImg.naturalWidth > 0) ctx.drawImage(bgImg, 0, T.bgFull ? 0 : canvas.height - 320, canvas.width, T.bgFull ? canvas.height : 320);
 }
 
 function draw() {
-    drawBackground();
-    drawPipes();
-    drawBird();
+    drawBg();
+    for (const p of pipes) {
+        const botY = p.top + GAP, botH = canvas.height - botY;
+        if (!T.pipeColor && T.pipeSrc && pipeImg.complete && pipeImg.naturalWidth > 0) {
+            ctx.save(); ctx.translate(p.x + PW / 2, p.top); ctx.scale(1, -1); ctx.drawImage(pipeImg, -PW / 2, 0, PW, p.top); ctx.restore();
+            ctx.drawImage(pipeImg, p.x, botY, PW, botH);
+        } else {
+            ctx.save(); ctx.fillStyle = T.pipeColor || "#16a34a"; ctx.strokeStyle = T.pipeBorder || "#14532d"; ctx.lineWidth = 3;
+            if (T.pipeGlow) { ctx.shadowColor = T.pipeGlow; ctx.shadowBlur = 12; }
+            for (const [y, h, cy] of [[0, p.top, p.top - 20], [botY, botH, botY]]) {
+                ctx.fillRect(p.x, y, PW, h); ctx.strokeRect(p.x, y, PW, h);
+                ctx.fillRect(p.x - 4, cy, PW + 8, 20); ctx.strokeRect(p.x - 4, cy, PW + 8, 20);
+            }
+            ctx.restore();
+        }
+    }
+    if (birdImg.complete && birdImg.naturalWidth > 0) {
+        ctx.save(); ctx.translate(bird.x + bird.w / 2, bird.y + bird.h / 2);
+        ctx.rotate(Math.max(-0.4, Math.min(0.6, bird.vy * 0.06)));
+        if (T.birdSrc?.includes("chim.png")) ctx.scale(-1, 1);
+        ctx.drawImage(birdImg, -bird.w / 2, -bird.h / 2, bird.w, bird.h);
+        ctx.restore();
+    }
 }
 
 function loop(now = performance.now()) {
-    if (!gameRunning) return;
-    const dt = Math.min(2.0, Math.max(0.2, (now - lastFrameTime) / 16.667));
-    lastFrameTime = now;
-    update(dt);
-    if (!gameRunning) return;
-    draw();
-    animId = requestAnimationFrame(loop);
+    if (!running) return;
+    const dt = Math.min(2, Math.max(0.2, (now - lastTime) / 16.667));
+    lastTime = now; update(dt);
+    if (running) { draw(); animId = requestAnimationFrame(loop); }
 }
 
-bgImg.onload = () => {
-    if (!gameRunning) drawBackground();
-};
-drawBackground();
-
+bgImg.onload = () => { if (!running) drawBg(); };
+drawBg();
 </script>
 </body>
 </html>

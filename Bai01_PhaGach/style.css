@@ -23,7 +23,6 @@ body {
     background-color: #355300;
 }
 
-/* Màn hình bắt đầu - Hình 1 */
 .start-screen {
     position: absolute;
     inset: 0;
@@ -79,7 +78,6 @@ body {
     height: 100%;
 }
 
-/* Màn hình kết thúc */
 .end-screen {
     position: absolute;
     inset: 0;
