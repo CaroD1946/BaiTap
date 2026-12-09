@@ -47,8 +47,8 @@ const bird = {
     width: 54,
     height: 38,
     vy: 0,
-    gravity: 0.24,
-    jumpPower: -6.2,
+    gravity: 0.26,
+    jumpPower: -4.8,
     speedBoosted: false,
 };
 
@@ -92,9 +92,9 @@ function resetAndStart() {
 
     bird.x = 240;
     bird.y = 220;
-    bird.vy = -5.0; // Nhảy nhẹ lúc bắt đầu để không rớt thẳng xuống đất ngay
-    bird.gravity = 0.24;
-    bird.jumpPower = -6.2;
+    bird.vy = -3.8; // Nhảy nhẹ lúc bắt đầu để không rớt thẳng xuống đất ngay
+    bird.gravity = 0.26;
+    bird.jumpPower = -4.8;
     bird.speedBoosted = false;
 
     initInitialPipes();
@@ -173,8 +173,8 @@ function update(dt) {
     if (score >= 10 && !bird.speedBoosted) {
         bird.speedBoosted = true;
         pipeSpeed += 1.0;
-        bird.gravity = 0.29;
-        bird.jumpPower = -6.8;
+        bird.gravity = 0.3;
+        bird.jumpPower = -5.2;
     }
 
     for (let i = pipes.length - 1; i >= 0; i--) {
