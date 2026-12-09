@@ -382,15 +382,16 @@ function update() {
                         localStorage.setItem("pha_gach_high_score", highScore);
                     }
 
-                    // Câu 3.4: Tầng 1 không spawn, tầng 2 spawn 2 quả, tầng 3 spawn 3 quả... đến tầng 6 (6 quả) thì hết
+                    // Câu 3.4: Tầng 1 spawn 2 quả, tầng 2 spawn 3... đến tầng 6 spawn 7 quả thì hết (1 + 2+3+4+5+6+7 = 28 bi)
                     const floor = BRICK_ROWS - r;
-                    if (floor >= 2 && floor <= 6 && rowSpawnCount[r] < 1 && totalBallsCreated + floor <= MAX_TOTAL_BALLS) {
-                        for (let k = 0; k < floor; k++) {
-                            const spreadDx = (k - (floor - 1) / 2) * 1.25;
+                    const spawnCount = floor + 1;
+                    if (floor >= 1 && floor <= 6 && rowSpawnCount[r] < 1 && totalBallsCreated + spawnCount <= MAX_TOTAL_BALLS) {
+                        for (let k = 0; k < spawnCount; k++) {
+                            const spreadDx = (k - (spawnCount - 1) / 2) * 1.15;
                             balls.push(createBall(b.x, b.y, spreadDx || 1.2, 3.6 + (k % 2) * 0.4));
                         }
                         rowSpawnCount[r] = 1;
-                        totalBallsCreated += floor;
+                        totalBallsCreated += spawnCount;
                     }
                     break;
                 }
