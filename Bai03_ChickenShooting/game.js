@@ -67,17 +67,18 @@ let fuels = [];
 let stars = [];
 let shootCooldown = 0;
 
+// Yêu cầu 3: Tạo ra 20 - 50 con gà bay ngẫu nhiên
 function spawnChickenWave() {
     chickens = [];
-    const count = 20 + Math.floor(Math.random() * 16);
+    const count = 20 + Math.floor(Math.random() * 31); // 20 - 50 con gà
     for (let i = 0; i < count; i++) {
         chickens.push({
-            x: 30 + Math.random() * (canvas.width - 90),
-            y: -40 - Math.random() * 420,
+            x: 24 + Math.random() * (canvas.width - 76),
+            y: -40 - Math.random() * 480,
             width: 38,
-            height: 32,
-            vx: (Math.random() - 0.5) * 2.2,
-            vy: chickenBaseSpeed + Math.random() * 0.9,
+            height: 36,
+            vx: (Math.random() - 0.5) * 2.4,
+            vy: chickenBaseSpeed + Math.random() * 0.8,
             frameOffset: Math.floor(Math.random() * chickenFrames.length),
         });
     }
@@ -197,6 +198,7 @@ function update(now) {
     if (keys["ArrowRight"] || keys["KeyD"]) player.x += player.speed;
     if (keys["ArrowUp"] || keys["KeyW"]) player.y -= player.speed;
     if (keys["ArrowDown"] || keys["KeyS"]) player.y += player.speed;
+    if (keys["Space"]) shoot();
 
     player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
     player.y = Math.max(50, Math.min(canvas.height - player.height, player.y));
@@ -210,7 +212,7 @@ function update(now) {
     }
 
     if (now - lastEnergyTick >= 1000) {
-        energy -= 4;
+        energy -= 3;
         lastEnergyTick = now;
         if (energy <= 0) {
             energy = 0;
@@ -289,23 +291,28 @@ function update(now) {
 function drawHUD() {
     const iconChicken = chickenFrames[0];
     if (iconChicken.complete && iconChicken.naturalWidth > 0) {
-        ctx.drawImage(iconChicken, 14, 12, 26, 22);
+        ctx.drawImage(iconChicken, 14, 10, 28, 26);
     }
     ctx.fillStyle = "#f97316";
     ctx.font = "bold 18px Segoe UI, Arial";
     ctx.textAlign = "left";
-    ctx.fillText(`${score}`, 46, 30);
+    ctx.fillText(`${score}`, 48, 30);
+
+    // Icon trái tim + thanh năng lượng giống Hình 1 & 2 đề 3
+    ctx.fillStyle = "#ef4444";
+    ctx.font = "18px Segoe UI, Arial";
+    ctx.fillText("❤️", 105, 29);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 15px Segoe UI, Arial";
-    ctx.fillText(`Năng lượng: ${energy}%`, 120, 29);
+    ctx.fillText(`Năng lượng: ${energy}%`, 132, 29);
 
     ctx.fillStyle = "#334155";
-    ctx.fillRect(245, 16, 150, 14);
+    ctx.fillRect(262, 16, 150, 14);
     ctx.fillStyle = energy > 35 ? "#22c55e" : "#ef4444";
-    ctx.fillRect(245, 16, (150 * energy) / 100, 14);
+    ctx.fillRect(262, 16, (150 * energy) / 100, 14);
     ctx.strokeStyle = "#ffffff";
-    ctx.strokeRect(245, 16, 150, 14);
+    ctx.strokeRect(262, 16, 150, 14);
 
     ctx.fillStyle = "#facc15";
     ctx.textAlign = "right";
